@@ -1,7 +1,8 @@
 import type { GameCard } from '../core/types';
+import { sahtekar } from './sahtekar/card';
 
 /** Sitedeki oyunlar. Yeni oyun: kendi klasörünü yaz, kartını buraya ekle. */
-export const games: GameCard[] = [];
+export const games: GameCard[] = [sahtekar];
 
 // Deneme oyunu yalnızca otomatik testlerde derlenir, yayınlanan sitede yer almaz.
 if (import.meta.env.VITE_TEST_GAME === '1') {

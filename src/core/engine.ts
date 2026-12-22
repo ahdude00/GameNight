@@ -14,7 +14,7 @@ export interface Envelope<S = any> {
   /** Son işlemlerin kimlikleri: bağlantı gidip gelince aynı hamle iki kez işlenmesin. */
   acts: string[];
   /** Son işlemi yapan kişi (yönetici düğmelerinde gösterilir). */
-  last: { pid: Pid; kind: 'act' | 'skip' | 'timeout' | 'leave' | 'join' } | null;
+  last: { pid: Pid; kind: 'act' | 'skip' | 'timeout' | 'leave' | 'join' | 'finish' } | null;
   ranking: Pid[][] | null;
 }
 
@@ -39,7 +39,7 @@ export const stepKey = (rules: GameRules, env: Envelope): string => rules.step(e
 export type Op =
   | { type: 'act'; pid: Pid; step: string; action: unknown }
   | { type: 'skip' | 'timeout'; pid: Pid; step: string }
-  | { type: 'leave' | 'join'; pid: Pid }
+  | { type: 'leave' | 'join' | 'finish'; pid: Pid }
   | { type: 'restart' };
 
 /**
@@ -56,6 +56,7 @@ export function apply(rules: GameRules, env: Envelope, rev: number, id: string, 
 
   let game = env.game;
   let out = env.out;
+  let ranking: Pid[][] | null = null;
   switch (op.type) {
     case 'act':
     case 'skip':
@@ -75,11 +76,15 @@ export function apply(rules: GameRules, env: Envelope, rev: number, id: string, 
       game = rules.join(game, op.pid);
       out = out.filter((p) => p !== op.pid);
       break;
+    case 'finish':
+      ranking = rules.finish?.(game) ?? null;
+      if (!ranking) throw new RuleError('Henüz sayılacak puan yok.');
+      break;
   }
   return {
     players: env.players, out, game, acts,
     moves: env.moves + 1, epoch: env.epoch, undoTo: rev, last: { pid: op.pid, kind: op.type },
-    ranking: rules.ranking(game),
+    ranking: ranking ?? rules.ranking(game),
   };
 }
 

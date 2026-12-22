@@ -2,7 +2,10 @@ import type { ComponentType } from 'preact';
 
 export type Pid = string;
 
-/** Oyunun kuralları. Saf fonksiyonlardır: aynı girdiyle her telefonda aynı sonucu verir. */
+/**
+ * Oyunun kuralları. Saf fonksiyonlardır: aynı girdiyle her telefonda aynı sonucu verir.
+ * Yalnızca `start` rastgele olabilir; sonrası için gereken tohumu oyunun hâline yazar.
+ */
 export interface GameRules<S = any, A = any> {
   start(players: Pid[]): S;
   /** Şu an hamlesi beklenenler. Oyun yalnızca bu kişileri bekler. */
@@ -21,6 +24,11 @@ export interface GameRules<S = any, A = any> {
   join(state: S, pid: Pid): S;
   /** Bittiyse sıralama (eşit olanlar aynı grupta), bitmediyse null. */
   ranking(state: S): Pid[][] | null;
+  /**
+   * Kendiliğinden bitmeyen oyunlar için: yönetici şimdi bitirirse oluşacak sıralama.
+   * Henüz sayılacak puan yoksa null.
+   */
+  finish?(state: S): Pid[][] | null;
 }
 
 export interface GameViewProps<S = any, A = any> {
@@ -33,6 +41,8 @@ export interface GameViewProps<S = any, A = any> {
   nameOf(pid: Pid): string;
   /** Bu ekran sayfa yeni açılırken mi çizildi? O zaman kaçırılan animasyonlar oynatılmaz. */
   resumed: boolean;
+  /** Yalnızca yöneticide ve oyun bitirilebiliyorsa vardır: onay penceresini açar. */
+  finish?: () => void;
 }
 
 export interface GameModule<S = any, A = any> {
@@ -46,6 +56,8 @@ export interface GameCard {
   name: string;
   color: string;
   ink: string;
+  /** Karedeki resim. */
+  Art?: ComponentType;
   min: number;
   max: number;
   load(): Promise<GameModule>;

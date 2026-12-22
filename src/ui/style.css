@@ -63,7 +63,8 @@ button:disabled { cursor: default; opacity: .5; }
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 12px; }
 @media (min-width: 700px) { .tiles { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); } }
-.tile { width: 100%; min-height: 200px; border-radius: 26px; padding: 14px; display: flex; align-items: flex-end; text-align: left; font: 700 21px/1.12 var(--head); }
+.tile { width: 100%; min-height: 200px; border-radius: 26px; padding: 14px; display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; text-align: left; font: 700 21px/1.12 var(--head); }
+.tile:disabled { opacity: 1; } .tile > svg { display: block; width: 100%; max-height: 150px; margin: auto; }
 
 .nav { position: sticky; bottom: 0; background: var(--mist); }
 .nav .wrap { display: flex; gap: 8px; padding-top: 10px; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
