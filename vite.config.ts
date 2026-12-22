@@ -1,0 +1,9 @@
+import { defineConfig } from 'vite';
+import preact from '@preact/preset-vite';
+
+export default defineConfig({
+  // Göreli yol: site hem /GameNight/ altında hem de yerelde aynı çalışır.
+  base: './',
+  plugins: [preact()],
+  build: { target: 'es2022' },
+});
