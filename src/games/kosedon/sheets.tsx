@@ -130,6 +130,27 @@ export function OfferSheet({ state: s, from, canAct, act, nameOf, onClose }: { s
   );
 }
 
+export type Look = 'tahta' | 'kure' | 'masa';
+const LOOKS: [Look, string, string, string][] = [
+  ['tahta', 'Tahta', 'Bütün kareler tek bakışta. Pili en az bu harcar.', '#1A5447'],
+  ['kure', 'Küre', 'Kar küresinin içinde 3B kasaba.', '#0B1D33'],
+  ['masa', 'Masa', 'Ahşap masada 3B minyatür tahta.', '#C6A882'],
+];
+const LookArt = ({ look }: { look: Look }) => (
+  <svg viewBox="0 0 72 60" width="72" height="60" aria-hidden="true">
+    {look === 'tahta' && <><path d="M12 6h48v48H12Z" fill="#F1F5F3" /><path d="M22 16h28v28H22Z" fill="#0D332B" /><path d="M12 6h12v5H12ZM36 6h12v5H36Z" fill="#EF7D32" /><path d="M12 49h12v5H12ZM36 49h12v5H36Z" fill="#6FB1DA" /></>}
+    {look === 'kure' && <><path d="M18 46h36l4 9H14Z" fill="#7A4B2A" /><circle cx="36" cy="27" r="23" fill="#2B5D8C" /><path d="M16 38a23 23 0 0 0 40 0Q36 28 16 38Z" fill="#F1F5F3" /><path d="M36 9 47 35H25Z" fill="#2A7450" /><circle cx="36" cy="10" r="2.6" fill="#FFC857" /><path d="M20 18a18 18 0 0 1 9-9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" /></>}
+    {look === 'masa' && <><path d="M36 12 68 30 36 48 4 30Z" fill="#7A4B2A" /><path d="M36 15 62 30 36 45 10 30Z" fill="#F1F5F3" /><path d="M36 22 50 30 36 38 22 30Z" fill="#3F9FC4" /><path d="M20 20h9v11h-9Z" fill="#C98B5B" /><path d="M18 21l6.5-7 6.5 7Z" fill="#C21F30" /><path d="M45 22h7v13h-7Z" fill="#E3D6B8" /><path d="M43 23l5.5-7 5.5 7Z" fill="#0F3B33" /></>}
+  </svg>
+);
+export const LookSheet = ({ look, onPick, onClose }: { look: Look; onPick(l: Look): void; onClose(): void }) => (
+  <Sheet title="Görünüm" sub="Yalnızca senin ekranın değişir, oyun aynı oyundur." onClose={onClose}>
+    <div class="k-looks">{LOOKS.map(([id, name, sub, color]) => (
+      <button key={id} aria-pressed={look === id} onClick={() => onPick(id)}><i style={{ background: color }}><LookArt look={id} /></i><span><b>{name}</b><small>{sub}</small></span></button>
+    ))}</div>
+  </Sheet>
+);
+
 export const HowSheet = ({ limit, onClose }: { limit: number | null; onClose(): void }) => (
   <Sheet title="Dört adımda oyun" onClose={onClose}>
     <ol class="k-how">{([

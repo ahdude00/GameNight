@@ -1,14 +1,18 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { GameViewProps, Pid } from '../../core/types';
+import { toast } from '../../ui/toast';
+import { Board3d } from './Board3d';
 import { GROUPS, N, TILES } from './board';
 import { Panel } from './Panel';
-import { Dice, Face, Houses, Night, TilePicture, ballOf, lira } from './parts';
+import { Cube, Dice, Face, Houses, Night, TilePicture, ballOf, lira } from './parts';
 import { usePlayback, type Scene } from './playback';
 import { current, rules, type Action, type State } from './rules';
-import { BuildSheet, HowSheet, OfferSheet, PersonSheet, TileSheet, TradeSheet } from './sheets';
+import { BuildSheet, HowSheet, LookSheet, OfferSheet, PersonSheet, TileSheet, TradeSheet, type Look } from './sheets';
 import './style.css';
 
 const GAP = 3;
+/** Geniş ekranda 3B tahtanın solunda karar kartına ayrılan yer. */
+const SIDE = 344;
 const px = (n: number) => `${n}px`;
 interface Geo { cols: number; rows: number; w: number; h: number; x: number; y: number }
 
@@ -67,22 +71,33 @@ function Board({ geo, scene, order, onTile }: { geo: Geo; scene: Scene; order: P
   );
 }
 
-type Open = { kind: 'tile'; i: number } | { kind: 'person'; pid: Pid } | { kind: 'trade'; to?: Pid } | { kind: 'build' | 'offer' | 'how' };
+type Open = { kind: 'tile'; i: number } | { kind: 'person'; pid: Pid } | { kind: 'trade'; to?: Pid } | { kind: 'build' | 'offer' | 'how' | 'look' };
+
+/** Görünüm her telefonun kendi seçimidir, oyunu ve diğerlerini etkilemez. */
+const SAVED = 'gn.kosedon.gorunum';
+const savedLook = (): Look => { const v = localStorage.getItem(SAVED); return v === 'kure' || v === 'masa' ? v : 'tahta'; };
 
 export function View({ state, me, canAct, act, nameOf }: GameViewProps<State, Action>) {
   const scene = usePlayback(state);
   const stage = useRef<HTMLDivElement>(null);
-  const [geo, setGeo] = useState<Geo | null>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<{ w: number; h: number; panel: number } | null>(null);
+  const [look, setLook] = useState(savedLook);
+  const [wide, setWide] = useState(false);
   const [open, setOpen] = useState<Open | null>(null);
   const close = () => setOpen(null);
 
   useLayoutEffect(() => {
-    const fit = () => { const r = stage.current!.getBoundingClientRect(); if (r.width) setGeo(measure(r.width, r.height)); };
+    const fit = () => {
+      const r = stage.current!.getBoundingClientRect();
+      if (r.width) setSize({ w: r.width, h: r.height, panel: panel.current?.offsetHeight ?? 0 });
+    };
     fit();
     const watch = new ResizeObserver(fit);
     watch.observe(stage.current!);
+    if (panel.current) watch.observe(panel.current);
     return () => watch.disconnect();
-  }, []);
+  }, [look === 'tahta', !size]);
 
   const waiting = rules.waiting(state);
   const mine = current(state) === me && canAct && !scene.busy;
@@ -93,12 +108,24 @@ export function View({ state, me, canAct, act, nameOf }: GameViewProps<State, Ac
   }, [state]);
 
   const order = state.players.filter((p) => !state.gone.includes(p));
-  const wide = geo ? (geo.w + GAP) * (geo.cols - 2) - GAP * 3 : 0;
+  const geo = size && look === 'tahta' ? measure(size.w, size.h) : null;
+  const across = geo ? (geo.w + GAP) * (geo.cols - 2) - GAP * 3 : 0;
   const high = geo ? (geo.h + GAP) * (geo.rows - 2) - GAP * 3 : 0;
   const tall = !!geo && geo.cols < geo.rows;
 
+  const side = !!size && size.w >= 640;
+  const choose = (next: Look) => { localStorage.setItem(SAVED, next); setLook(next); setWide(false); };
+  const tools = (
+    <div class="k-tools"><span>Tur {state.round}{state.limit ? `/${state.limit}` : ''}</span>
+      {look !== 'tahta' && <button class="k-wide" aria-pressed={wide} onClick={() => setWide(!wide)}>Tümü</button>}
+      <button aria-label="Görünümü değiştir" onClick={() => setOpen({ kind: 'look' })}><Cube /></button>
+      <button aria-label="Nasıl oynanır?" onClick={() => setOpen({ kind: 'how' })}>?</button>
+    </div>
+  );
+  const decision = <Panel state={state} scene={scene} me={me} waiting={waiting} canAct={canAct && !scene.busy} act={act} nameOf={nameOf} open={(kind) => setOpen({ kind })} />;
+
   return (
-    <div class="k-game" data-testid="kosedon" data-phase={state.phase} data-round={state.round} data-busy={scene.busy}>
+    <div class="k-game" data-look={look} data-testid="kosedon" data-phase={state.phase} data-round={state.round} data-busy={scene.busy}>
       <ul class="k-people">{order.map((p) => (
         <li key={p}><button data-turn={p === scene.turn} aria-label={`${nameOf(p)}, ${lira(scene.cash[p]!)}`} onClick={() => setOpen({ kind: 'person', pid: p })}>
           <Face pid={p} /><span class="cut">{nameOf(p)}</span><b>{lira(scene.cash[p]!)}</b>
@@ -106,15 +133,22 @@ export function View({ state, me, canAct, act, nameOf }: GameViewProps<State, Ac
       ))}</ul>
       <div class="k-stage" ref={stage}>
         {geo && <>
-          <div class="k-hole" data-tall={tall} style={{ left: px(geo.x + geo.w + GAP * 2), top: px(geo.y + geo.h + GAP * 2), width: px(wide), height: px(high), '--d': px(Math.min(58, high * 0.14, wide * 0.2)) }}>
+          <div class="k-hole" data-tall={tall} style={{ left: px(geo.x + geo.w + GAP * 2), top: px(geo.y + geo.h + GAP * 2), width: px(across), height: px(high), '--d': px(Math.min(58, high * 0.14, across * 0.2)) }}>
             <Night />
-            <div class="k-tools"><span>Tur {state.round}{state.limit ? `/${state.limit}` : ''}</span><button aria-label="Nasıl oynanır?" onClick={() => setOpen({ kind: 'how' })}>?</button></div>
+            {tools}
             <Dice d={scene.dice} spin={scene.spin} />
-            <Panel state={state} scene={scene} me={me} waiting={waiting} canAct={canAct && !scene.busy} act={act} nameOf={nameOf} open={(kind) => setOpen({ kind })} />
+            {decision}
           </div>
           <Board geo={geo} scene={scene} order={order} onTile={(i) => setOpen({ kind: 'tile', i })} />
         </>}
+        {size && look !== 'tahta' && <>
+          <Board3d kind={look} scene={scene} order={order} width={size.w} height={size.h} cover={side ? { left: SIDE, bottom: 0 } : { left: 0, bottom: size.panel }} wide={wide}
+            onTile={(i) => setOpen({ kind: 'tile', i })} onFail={() => { choose('tahta'); toast('Bu telefon 3B görünümü açamadı, Tahta açıldı.'); }} />
+          {tools}
+          <div class="k-card" ref={panel} data-tall={!side} data-side={side} style={side ? { width: px(SIDE - 24) } : undefined}>{decision}</div>
+        </>}
       </div>
+      {open?.kind === 'look' && <LookSheet look={look} onPick={(l) => { choose(l); close(); }} onClose={close} />}
       {open?.kind === 'how' && <HowSheet limit={state.limit} onClose={close} />}
       {open?.kind === 'tile' && <TileSheet i={open.i % N} state={state} me={me} canSell={mine && !['roll', 'auction', 'offer'].includes(state.phase)} act={act} nameOf={nameOf} onClose={close} />}
       {open?.kind === 'person' && <PersonSheet pid={open.pid} state={state} nameOf={nameOf} onTile={(i) => setOpen({ kind: 'tile', i })} onTrade={managing && mine && open.pid !== me ? () => setOpen({ kind: 'trade', to: open.pid }) : undefined} onClose={close} />}

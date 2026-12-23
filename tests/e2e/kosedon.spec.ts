@@ -138,36 +138,38 @@ test('takas ve gizli artırma altı telefonda da işler', async ({ browser, ns }
 
 const screens = [[320, 568], [360, 740], [390, 844], [430, 932], [844, 390], [820, 1180], [1440, 900]] as const;
 
+/** Taşma, üst üste binme ve küçük düğme arar. */
+const check = async (page: Phone['page'], name: string) => {
+  for (const [width, height] of screens) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(width === 320 ? 900 : 120);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/k-${name}-${width}.png` });
+    const at = `${name} ${width}x${height}`;
+    const found = await page.evaluate(() => {
+      const box = (e: Element) => e.getBoundingClientRect();
+      const hole = document.querySelector('.k-hole, .k-card');
+      const h = hole && box(hole);
+      const parts = hole ? [...hole.querySelectorAll('.k-panel > *, .k-panel button, .k-panel h2')] : [];
+      const tools = hole ? box(document.querySelector('.k-tools')!) : null;
+      const what = hole ? box(hole.querySelector('.k-panel')!) : null;
+      return {
+        wide: document.documentElement.scrollWidth - innerWidth,
+        outside: parts.filter((e) => { const r = box(e); return r.left < h!.left - 1 || r.right > h!.right + 1 || r.top < h!.top - 1 || r.bottom > h!.bottom + 1 || e.scrollWidth > e.clientWidth + 1; }).map((e) => e.textContent),
+        overlap: !!tools && !(what!.right < innerWidth / 2) && what!.top < tools.bottom - 14 && innerHeight > 500,
+        // Kareler bilgi içindir, 36'sı küçük ekrana 44 pikselden küçük sığar; kararların düğmeleri büyüktür.
+        small: [...document.querySelectorAll('button:not(.k-tile), input')].map((e) => [e.textContent, box(e)] as const)
+          .filter(([, r]) => r.width > 0 && (r.height < 43.5 || r.width < 43.5)).map(([t]) => t),
+      };
+    });
+    expect.soft(found, at).toEqual({ wide: expect.any(Number), outside: [], overlap: false, small: [] });
+    expect.soft(found.wide, at).toBeLessThanOrEqual(0);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+};
+
 test('köşeyi dön ekranları her boyuta sığar', async ({ browser, ns }) => {
   test.setTimeout(240_000);
   const night = await sixPhones(browser, ns);
-  const check = async (page: Phone['page'], name: string) => {
-    for (const [width, height] of screens) {
-      await page.setViewportSize({ width, height });
-      await page.waitForTimeout(width === 320 ? 900 : 120);
-      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/k-${name}-${width}.png` });
-      const at = `${name} ${width}x${height}`;
-      const found = await page.evaluate(() => {
-        const box = (e: Element) => e.getBoundingClientRect();
-        const hole = document.querySelector('.k-hole');
-        const h = hole && box(hole);
-        const parts = hole ? [...hole.querySelectorAll('.k-panel > *, .k-panel button, .k-panel h2, .k-tools > *')] : [];
-        const tools = hole ? box(hole.querySelector('.k-tools')!) : null;
-        const what = hole ? box(hole.querySelector('.k-panel')!) : null;
-        return {
-          wide: document.documentElement.scrollWidth - innerWidth,
-          outside: parts.filter((e) => { const r = box(e); return r.left < h!.left - 1 || r.right > h!.right + 1 || r.top < h!.top - 1 || r.bottom > h!.bottom + 1 || e.scrollWidth > e.clientWidth + 1; }).map((e) => e.textContent),
-          overlap: !!tools && what!.top < tools.bottom - 14 && innerHeight > 500,
-          // Kareler bilgi içindir, 36'sı küçük ekrana 44 pikselden küçük sığar; kararların düğmeleri büyüktür.
-          small: [...document.querySelectorAll('button:not(.k-tile), input')].map((e) => [e.textContent, box(e)] as const)
-            .filter(([, r]) => r.width > 0 && (r.height < 43.5 || r.width < 43.5)).map(([t]) => t),
-        };
-      });
-      expect.soft(found, at).toEqual({ wide: expect.any(Number), outside: [], overlap: false, small: [] });
-      expect.soft(found.wide, at).toBeLessThanOrEqual(0);
-    }
-    await page.setViewportSize({ width: 390, height: 844 });
-  };
   await night.admin.page.getByRole('button', { name: 'Köşeyi Dön' }).click();
   await expect(night.admin.page.getByText('Ne kadar sürsün?')).toBeVisible();
   await night.admin.page.goto('/#/');
@@ -208,3 +210,74 @@ test('köşeyi dön ekranları her boyuta sığar', async ({ browser, ns }) => {
   await page.getByRole('button', { name: 'Teklife bak' }).click();
   await check(page, 'teklif-pencere');
 });
+
+const look = async (p: Phone, name: 'Tahta' | 'Küre' | 'Masa') => {
+  await p.page.getByRole('button', { name: 'Görünümü değiştir' }).click();
+  await p.page.getByRole('dialog').getByRole('button', { name }).click();
+  if (name !== 'Tahta') await expect(p.page.locator('.k-3d')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
+};
+
+test('3B görünümler: aynı oyun oynanır, seçim kalır, ekran kartı bırakınca toparlanır', async ({ browser, ns }) => {
+  test.setTimeout(240_000);
+  const night = await sixPhones(browser, ns);
+  await open(night);
+  const s = await state(night);
+  const [globe, desk] = [by(night, s.players[0]!), by(night, s.players[1]!)];
+  await Promise.all([look(globe, 'Küre'), look(desk, 'Masa')]);
+  // İki kişinin sırası 3B ekranlardan oynanır; diğer dört telefon Tahta'da kalır.
+  while ((await state(night)).turn < 2) await step(night);
+  await Promise.all(night.phones.map(idle));
+  await expect(by(night, s.players[2]!).page.locator('.k-3d')).toHaveCount(0);
+
+  // Seçim telefonda durur.
+  await globe.page.reload();
+  await expect(globe.page.locator('.k-3d[data-kind=kure]')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
+  // Kareye dokununca bilgisi açılır.
+  await globe.page.getByRole('button', { name: 'Tümü' }).click();
+  await expect(async () => {
+    const box = (await globe.page.locator('.k-3d canvas').boundingBox())!;
+    for (let k = 0; k < 8; k++) {
+      await globe.page.mouse.click(box.x + box.width * 0.5, box.y + box.height * (0.4 + k * 0.05));
+      if (await globe.page.getByRole('dialog').isVisible()) return;
+    }
+    throw new Error('kare açılmadı');
+  }).toPass({ timeout: 30_000 });
+  await globe.page.getByRole('button', { name: 'Kapat', exact: true }).click();
+
+  // Telefon belleği geri alırsa görünüm yeniden kurulur; hemen yine alırsa Tahta'ya döner.
+  const lose = (p: Phone) => p.page.locator('.k-3d canvas').evaluate((c: HTMLCanvasElement) => c.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext());
+  await desk.page.locator('.k-3d canvas').evaluate((c) => c.setAttribute('data-old', ''));
+  await lose(desk);
+  await expect(desk.page.locator('.k-3d canvas:not([data-old])')).toHaveCount(1, { timeout: 60_000 });
+  await expect(desk.page.locator('.k-3d')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
+  await lose(desk);
+  await expect(desk.page.locator('.k-tile')).toHaveCount(36);
+  await expect(desk.page.getByText('Tahta açıldı')).toBeVisible();
+
+  // 3B'yi hiç açamayan telefon da oyunda kalır.
+  await desk.page.evaluate(() => { HTMLCanvasElement.prototype.getContext = ((get) => function (this: HTMLCanvasElement, ...a: any[]) { return a[0].startsWith('webgl') ? null : (get as any).apply(this, a); })(HTMLCanvasElement.prototype.getContext) as any; });
+  await desk.page.getByRole('button', { name: 'Görünümü değiştir' }).click();
+  await desk.page.getByRole('dialog').getByRole('button', { name: 'Küre' }).click();
+  await expect(desk.page.locator('.k-tile')).toHaveCount(36, { timeout: 60_000 });
+});
+
+for (const [name, kind] of [['Küre', 'kure'], ['Masa', 'masa']] as const) {
+  test(`3B ${name} ekranları her boyuta sığar`, async ({ browser, ns }) => {
+    test.setTimeout(240_000);
+    const night = await sixPhones(browser, ns);
+    await open(night);
+    const me = by(night, (await state(night)).players[0]!);
+    await idle(me);
+    await look(me, name);
+    for (const [phase, more] of [
+      ['hamle', (s) => { s.phase = 'manage'; }], ['artirma', (s) => { s.phase = 'auction'; s.bids = {}; }], ['kira', (s) => { s.phase = 'rent'; s.pos[me.pid] = 32; }],
+    ] as [string, (s: State) => void][]) {
+      await put(night, set(more));
+      await check(me.page, `${kind}-${phase}`);
+    }
+    await me.page.getByRole('button', { name: 'Tümü' }).click();
+    await check(me.page, `${kind}-tumu`);
+    await me.page.getByRole('button', { name: 'Görünümü değiştir' }).click();
+    await check(me.page, `${kind}-secim`);
+  });
+}

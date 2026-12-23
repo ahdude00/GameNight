@@ -39,6 +39,8 @@ export const Dice = ({ d, spin }: { d: readonly [number, number]; spin: number }
   </div>
 );
 
+export const Cube = () => <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7Z" /><path d="M3.5 7 12 11.5 20.5 7M12 11.5v10" /></svg>;
+
 /** Ortadaki boşluğun gece manzarası. */
 export const Night = () => (
   <svg class="k-night" viewBox="0 0 300 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
