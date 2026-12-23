@@ -77,6 +77,7 @@ export function SetUpGame({ id }: { id: string }) {
   const game = findGame(id);
   const [off, setOff] = useState<Record<Pid, boolean>>({});
   const [busy, setBusy] = useState(false);
+  const [option, setOption] = useState(game?.choice?.options[0]?.id);
   if (!game || !isAdmin.value) return null;
   const chosen = order.value.filter((p) => !off[p]);
   const problem = chosen.length < game.min ? `Bu oyun için en az ${game.min} kişi seç`
@@ -98,9 +99,15 @@ export function SetUpGame({ id }: { id: string }) {
             );
           })}
         </div>
+        {game.choice && <div class="stack" role="group" aria-label={game.choice.title}>
+          <h2>{game.choice.title}</h2>
+          <div class="choice">{game.choice.options.map((o) => (
+            <button key={o.id} aria-pressed={option === o.id} onClick={() => setOption(o.id)}><b>{o.name}</b><small>{o.sub}</small></button>
+          ))}</div>
+        </div>}
         <button class="btn red" style={{ marginTop: 'auto' }} disabled={!!problem || busy || !!active.value} onClick={async () => {
           setBusy(true);
-          if (await attempt(() => startGame(game.id, chosen))) go('');
+          if (await attempt(() => startGame(game.id, chosen, option))) go('');
           setBusy(false);
         }}>{problem || `${chosen.length} kişiyle başlat`}</button>
       </main>
