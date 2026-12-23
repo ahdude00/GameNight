@@ -66,6 +66,28 @@ test('sırasını beklerken kilitlenen kişi oyunu etkilemez, dönünce son hâl
   await expect(add(defne)).toBeDisabled();
 });
 
+test('yavaş internette de kaçırılan hamleler sayılır, dönüşten sonraki hamle sayılmaz', async ({ browser, ns }) => {
+  const night = await sixPhones(browser, ns);
+  const [can, ece, mert, defne] = night.phones as [Phone, Phone, Phone, Phone];
+  await startTestGame(night);
+  await defne.lock();
+  for (const p of [can, ece]) await add(p).click();
+  await expect(mert.page.getByTestId('sum')).toHaveText('1,2,0,0,0,0');
+  defne.lag = 2000;
+  await defne.unlock();
+  await expect(defne.page.getByText('Sen yokken 2 hamle oynandı')).toBeVisible();
+  defne.lag = 0;
+  await defne.page.getByRole('button', { name: 'Tamam' }).click();
+  await defne.lock();
+  await defne.unlock();
+  await expect(defne.page.getByText('Bağlanıyor')).toHaveCount(0);
+  await mert.page.waitForTimeout(1500);
+  await add(mert).click();
+  await expect(add(defne)).toBeEnabled();
+  await defne.page.waitForTimeout(1500);
+  await expect(defne.page.getByText(/Sen yokken/)).toHaveCount(0);
+});
+
 test('sırası kilitliyken gelen kişi beklenir, süresi işlemez, dönünce oynar', async ({ browser, ns }) => {
   const night = await sixPhones(browser, ns, 8);
   const [can, ece, mert] = night.phones as [Phone, Phone, Phone];

@@ -27,6 +27,8 @@ export class Phone {
   private cut = false;
   /** Açıkken sunucudan gelen yanıtlar telefona ulaşmaz (hamle gitti, onayı kayboldu). */
   deaf = false;
+  /** Yavaş internet: bağlantı hemen kurulur ama veriler bu kadar (ms) geç gelir. */
+  lag = 0;
   constructor(readonly name: string, readonly pid: string, readonly ctx: BrowserContext, readonly link: string) {}
 
   static async make(browser: Browser, db: Db, name: string, pid: string, link: string, seconds = 60) {
@@ -53,7 +55,11 @@ export class Phone {
       const server = ws.connectToServer();
       this.sockets.add(ws);
       ws.onMessage((m) => { if (!this.cut) server.send(m); });
-      server.onMessage((m) => { if (!this.cut && !this.deaf) ws.send(m); });
+      const pass = (m: string | Buffer) => { if (!this.cut && !this.deaf) ws.send(m); };
+      server.onMessage((m) => {
+        const hello = String(m).startsWith('{"t":"c"');
+        if (this.lag && !hello) setTimeout(pass, this.lag, m); else pass(m);
+      });
     });
     await this.page.route(/:9000/, (r) => (this.cut ? r.abort() : r.continue()));
   }
