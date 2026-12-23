@@ -11,7 +11,7 @@ import { active, me } from './store';
 
 interface Clock { step: string; left: number; running: boolean; at: number }
 interface Stored { rev: number; env: Envelope }
-export interface Live extends Stored { gid: string; meta: GameMeta; module: GameModule }
+export interface Live extends Stored { gid: string; at: number; meta: GameMeta; module: GameModule }
 
 export const live = signal<Live | null>(null);
 export const loadError = signal(false);
@@ -190,14 +190,29 @@ async function countMissed() {
   const seen = JSON.parse(localStorage.getItem(SEEN) ?? 'null') as { gid: string; moves: number } | null;
   localStorage.removeItem(SEEN);
   if (!seen) return;
+  const back = now();
+  const before = live.value?.rev;
+  // Yeniden kilitlenirse sayım bir sonraki dönüşe kalır.
+  const hidden = () => !visible.value && (localStorage.setItem(SEEN, JSON.stringify(seen)), true);
   await pause(300);
   while (!connected.value || !live.value) {
-    if (!visible.value) { localStorage.setItem(SEEN, JSON.stringify(seen)); return; }
+    if (hidden()) return;
     await pause(200);
   }
-  await pause(700); // Bağlantıdan hemen sonra güncel hâl gelir.
-  const g = live.value;
-  if (g?.gid === seen.gid) missed.value = Math.max(0, g.env.moves - seen.moves);
+  const count = () => {
+    const g = live.value;
+    if (g?.gid !== seen.gid) return;
+    // Son hamle dönüşten sonra yapıldıysa kaçırılmış sayılmaz (saatler arası küçük farka pay bırakılır).
+    missed.value = Math.max(0, g.env.moves - seen.moves - (g.at > back + 1000 ? 1 : 0));
+  };
+  // Hamleler ekran kapalıyken de gelmiş olabilir. Gelmediyse güncel hâl bağlantıdan
+  // sonra gelir, yavaş internette bu saniyeler sürebilir.
+  count();
+  for (const until = Date.now() + 10_000; live.value?.rev === before; ) {
+    if (hidden() || Date.now() > until) return;
+    await pause(100);
+  }
+  count();
 }
 
 /** Masadaki oyunu izler: yeni oyun başlayınca herkes kendiliğinden ona geçer. */
@@ -229,7 +244,7 @@ function open(gid: string): () => void {
         if (stopped) return;
         const offState = onValue(ref(db, `games/${gid}/state`), (s) => {
           const stored = read(s.val());
-          if (stored) live.value = { gid, meta, module, ...stored };
+          if (stored) live.value = { gid, meta, module, at: s.val().at, ...stored };
         }, () => {});
         const offClocks = onValue(ref(db, `games/${gid}/clocks`), (s) => { clocks.value = s.val() ?? {}; }, () => {});
         stop = () => { offState(); offClocks(); };
