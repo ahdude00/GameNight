@@ -65,13 +65,13 @@ export function Manage({ onClose, initial = 'menu' }: { onClose(): void; initial
         {item('skip', 'Pas geç', wait.length ? `Beklenen: ${names(wait)}` : 'Şu an beklenen yok', () => (wait.length === 1 ? run(() => skip(wait[0]!)) : setMode('skip')), !wait.length)}
         {item('leave', 'Birini oyundan çıkar', 'Oyun onsuz devam eder', () => setMode('leave'), inGame(g.env).length <= 2)}
         {g.env.out.map((p) => item('join', `${nameOf(p)} geri dönsün`, 'Kaldığı yerden katılır', () => run(() => join(p))))}
-        {endless && item('crown', 'Oyunu bitir', countable ? 'Puanlar verilir, sıralama açılır' : 'Önce bir el tamamlanmalı', () => setMode('finish'), !countable)}
+        {endless && item('crown', 'Oyunu bitir', countable ? 'Puanlar verilir, sıralama açılır' : 'Önce ilk el ya da tur tamamlanmalı', () => setMode('finish'), !countable)}
         {item('restart', 'Oyunu baştan başlat', 'Bu oyundaki hamleler silinir', () => setMode('restart'))}
         {item('stop', 'Oyunu kapat', 'Herkes ana sayfaya döner', () => setMode('stop'))}
       </div>}
       {mode === 'skip' && who(wait, skip)}
       {mode === 'leave' && who(inGame(g.env), leave)}
-      {mode === 'finish' && sure('Kazananlar açıklanır ve puanlar gecenin sıralamasına eklenir. Yarım kalan el sayılmaz.', 'Oyunu bitir', finish)}
+      {mode === 'finish' && sure('Kazananlar açıklanır ve puanlar gecenin sıralamasına eklenir. Yarım kalan el varsa sayılmaz.', 'Oyunu bitir', finish)}
       {mode === 'restart' && sure('Bu oyundaki bütün hamleler silinir. Yanlışlıkla olursa geri alabilirsin.', 'Baştan başlat', restart)}
       {mode === 'stop' && sure(countable ? 'Bu oyundaki puanlar silinir. Puanlar sayılsın istiyorsan vazgeçip “Oyunu bitir”i seç.' : 'Yarım kalan oyun puan vermez.', 'Kapat', closeGame)}
     </Sheet>
@@ -126,7 +126,7 @@ function Finished({ g, onLeave }: { g: Live; onLeave(): void }) {
         <h1>Oyun bitti</h1>
         <ol class="list">{rows.slice(3).map((r) => <li key={r.pid}><span class="n">{r.place}</span><Avatar pid={r.pid} size={40} /><span class="who cut">{nameOf(r.pid)}</span><span class="pts">{r.note}</span></li>)}</ol>
         <div class="stack" style={{ marginTop: 'auto' }}>
-          {isAdmin.value && <button class="btn gold" disabled={busy} onClick={() => run(() => startGame(g.meta.game, inGame(g.env)))}>Tekrar oyna</button>}
+          {isAdmin.value && <button class="btn gold" disabled={busy} onClick={() => run(() => startGame(g.meta.game, inGame(g.env), g.env.option))}>Tekrar oyna</button>}
           <button class="btn" disabled={busy} onClick={() => (isAdmin.value ? run(closeGame) : onLeave())}>Ana sayfa</button>
         </div>
       </main>
@@ -144,13 +144,13 @@ export function Table({ onLeave }: { onLeave(): void }) {
   const wait = awaited.value;
   const mine = wait.includes(me.value);
   const time = wait.map(timeLeft).filter((t) => t !== null).sort((a, b) => a.left - b.left)[0];
-  const { View, rules } = g.module;
+  const { View, rules, compact } = g.module;
   const step = stepKey(rules, g.env);
   const away = wait.filter((p) => !here.value.has(p));
 
   return (
     <div class="page dark">
-      <Bulbs share={time ? time.left / time.total : 1} running={time ? time.running : true} />
+      {!(compact && !g.env.ranking && !absent.length) && <Bulbs share={time ? time.left / time.total : 1} running={time ? time.running : true} />}
       <header class="wrap top" style={{ minHeight: '56px', justifyContent: 'space-between' }}>
         <div><strong>{findGame(g.meta.game)?.name}</strong>{time && <div class="soft" data-testid="time">{time.running ? `${Math.ceil(time.left)} saniye` : 'Süre durdu'}</div>}</div>
         {isAdmin.value && <button class="icon" aria-label="Oyunu yönet" onClick={() => setManage('menu')}><Icon name="crown" /></button>}

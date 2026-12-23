@@ -16,14 +16,17 @@ export interface Envelope<S = any> {
   /** Son işlemi yapan kişi (yönetici düğmelerinde gösterilir). */
   last: { pid: Pid; kind: 'act' | 'skip' | 'timeout' | 'leave' | 'join' | 'finish' } | null;
   ranking: Pid[][] | null;
+  /** Başlatırken seçilen seçenek; baştan başlatınca da geçerlidir. */
+  option?: string;
 }
 
 const KEEP_ACTS = 40;
 
-export function start(rules: GameRules, players: Pid[]): Envelope {
+export function start(rules: GameRules, players: Pid[], option?: string): Envelope {
   return {
-    players: [...players], out: [], game: rules.start(players),
+    players: [...players], out: [], game: rules.start(players, option),
     moves: 0, epoch: 0, undoTo: null, acts: [], last: null, ranking: null,
+    ...(option !== undefined && { option }),
   };
 }
 
@@ -50,7 +53,7 @@ export function apply(rules: GameRules, env: Envelope, rev: number, id: string, 
   const acts = [...env.acts, id].slice(-KEEP_ACTS);
 
   if (op.type === 'restart') {
-    return { ...start(rules, env.players), epoch: env.epoch + 1, undoTo: rev, acts };
+    return { ...start(rules, env.players, env.option), epoch: env.epoch + 1, undoTo: rev, acts };
   }
   if (env.ranking) throw new StaleError('Oyun bitti');
 
@@ -82,8 +85,8 @@ export function apply(rules: GameRules, env: Envelope, rev: number, id: string, 
       break;
   }
   return {
-    players: env.players, out, game, acts,
-    moves: env.moves + 1, epoch: env.epoch, undoTo: rev, last: { pid: op.pid, kind: op.type },
+    ...env, out, game, acts,
+    moves: env.moves + 1, undoTo: rev, last: { pid: op.pid, kind: op.type },
     ranking: ranking ?? rules.ranking(game),
   };
 }

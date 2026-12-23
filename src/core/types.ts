@@ -7,7 +7,8 @@ export type Pid = string;
  * Yalnızca `start` rastgele olabilir; sonrası için gereken tohumu oyunun hâline yazar.
  */
 export interface GameRules<S = any, A = any> {
-  start(players: Pid[]): S;
+  /** `option`: yöneticinin başlatırken seçtiği seçenek (GameCard.choice). */
+  start(players: Pid[], option?: string): S;
   /** Şu an hamlesi beklenenler. Oyun yalnızca bu kişileri bekler. */
   waiting(state: S): Pid[];
   /** İçinde bulunulan adımın adı (ör. "tur2:ipucu:ayse"). Eski ekrana göre yapılan hamleyi ayıklar. */
@@ -48,6 +49,8 @@ export interface GameViewProps<S = any, A = any> {
 export interface GameModule<S = any, A = any> {
   rules: GameRules<S, A>;
   View: ComponentType<GameViewProps<S, A>>;
+  /** Ekranı dolduran oyunlar için üstteki ışık dizisi çizilmez. */
+  compact?: boolean;
 }
 
 /** Ana sayfadaki kare. Oyunun kodu ancak seçilince indirilir. */
@@ -60,6 +63,8 @@ export interface GameCard {
   Art?: ComponentType;
   min: number;
   max: number;
+  /** Başlatırken sorulan tek seçenek (ör. oyunun uzunluğu). İlki önerilendir. */
+  choice?: { title: string; options: { id: string; name: string; sub: string }[] };
   load(): Promise<GameModule>;
 }
 

@@ -104,7 +104,7 @@ export function undoLast(seenRev: number) {
   });
 }
 
-export async function startGame(gameId: string, pids: Pid[]) {
+export async function startGame(gameId: string, pids: Pid[], option?: string) {
   const module = await findGame(gameId)!.load();
   const gid = `${now().toString(36)}${randomId(4)}`;
   const meta: GameMeta = {
@@ -112,7 +112,7 @@ export async function startGame(gameId: string, pids: Pid[]) {
   };
   await update(ref(db), {
     [`games/${gid}/meta`]: meta,
-    [`games/${gid}/state`]: { rev: 1, data: JSON.stringify(start(module.rules, pids)), at: serverTimestamp() },
+    [`games/${gid}/state`]: { rev: 1, data: JSON.stringify(start(module.rules, pids, option)), at: serverTimestamp() },
     active: gid,
   });
 }
