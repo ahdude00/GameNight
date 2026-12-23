@@ -27,8 +27,11 @@ const moods = {
   uzgun: { mouth: 'M43 81 Q50 74 57 81', fill: 'none', line: '#6B1A22', left: 'M37 58 L45 54', right: 'M55 54 L63 58', eye: 2.5 },
 };
 
+/** 100x118'lik yüzün üstüne oturan maske. */
+export const MaskPath = () => <path d="M27 58 Q50 52 73 58 Q74 74 61 74 Q54 74 50 68 Q46 74 39 74 Q26 74 27 58 Z M36 64 a5 3.500 0 1 0 10 0 a5 3.500 0 1 0 -10 0 Z M54 64 a5 3.500 0 1 0 10 0 a5 3.500 0 1 0 -10 0 Z" fill="#050B0A" stroke="#FFC857" stroke-width="1.500" fill-rule="evenodd" />;
+
 /** Yılbaşı süsü biçiminde yüz. `lit`: kişi şu an ekrana bakıyor. */
-export function Ornament({ look, ball, size, lit = true, mood = 'mutlu' }: { look: string; ball: string; size: number; lit?: boolean; mood?: Mood }) {
+export function Ornament({ look, ball, size, lit = true, mood = 'mutlu', mask = false }: { look: string; ball: string; size: number; lit?: boolean; mood?: Mood; mask?: boolean }) {
   const clip = useId().replace(/[^\w-]/g, '');
   const p = looks[look] ?? looks.a1!;
   const m = moods[mood];
@@ -52,6 +55,7 @@ export function Ornament({ look, ball, size, lit = true, mood = 'mutlu' }: { loo
         <path d={p.front} fill={p.hair} />
         {p.hat && <><circle cx="50" cy="29" r="6" fill="#F1F5F3" /><path d="M28 52 C26 38 38 31 50 31 C62 31 74 38 72 52 Z" fill="#C21F30" /><rect x="26" y="47" width="48" height="9" rx="4.5" fill="#F1F5F3" /></>}
         {p.glasses && <g fill="none" stroke="#1E1A22" stroke-width="2"><circle cx="41" cy="64" r="7.5" /><circle cx="59" cy="64" r="7.5" /><path d="M48.500 63 h3" /></g>}
+        {mask && <MaskPath />}
       </g>
       <path d="M13 58 A39 39 0 0 1 33 33" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity={lit ? 0.55 : 0.15} />
     </svg>

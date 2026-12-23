@@ -89,6 +89,8 @@ export const act = (step: string, action: unknown) => run({ type: 'act', pid: me
 export const skip = (pid: Pid) => run({ type: 'skip', pid, step: stepKey(live.value!.module.rules, live.value!.env) });
 export const leave = (pid: Pid) => run({ type: 'leave', pid });
 export const join = (pid: Pid) => run({ type: 'join', pid });
+/** Kendiliğinden bitmeyen oyunu bitirir ve puanları verir. */
+export const finish = () => run({ type: 'finish', pid: me.value });
 export const restart = () => run({ type: 'restart' });
 
 /** Ekranda görülen son hamleyi geri alır. O sırada yeni hamle geldiyse hiçbir şeyi geri almaz. */

@@ -64,7 +64,7 @@ export function Home({ manage }: { manage: ComponentChildren }) {
           <ul class="tiles" aria-label="Oyunlar">
             {games.map((g) => (
               <li key={g.id}><button class="tile" style={{ background: g.color, color: g.ink }} disabled={!isAdmin.value || !!active.value}
-                onClick={() => go(`kur/${g.id}`)}>{g.name}</button></li>
+                onClick={() => go(`kur/${g.id}`)}>{g.Art && <g.Art />}<span>{g.name}</span></button></li>
             ))}
           </ul>
         )}

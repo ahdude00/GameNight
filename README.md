@@ -24,7 +24,15 @@ Sayfa GitHub Pages'te, kullanıcılar ve oyunların anlık hâli Firebase Realti
 
 ## Yeni oyun eklemek
 
-`src/core/types.ts` içindeki `GameRules` arayüzünü ve bir `View` bileşenini yaz, `src/games/index.ts` listesine kartını ekle. Kopma, geri alma, pas geçme, süre ve puan hazır gelir. Örnek: `tests/fixtures/test-game.tsx` (yalnızca testlerde derlenir).
+`src/core/types.ts` içindeki `GameRules` arayüzünü ve bir `View` bileşenini yaz, `src/games/index.ts` listesine kartını ekle. Kopma, geri alma, pas geçme, süre ve puan hazır gelir. Kendiliğinden bitmeyen oyunlar `finish` fonksiyonunu da yazar; yönetici "Oyunu bitir" deyince puanlar ondan hesaplanır. Örnekler: `src/games/sahtekar` ve `tests/fixtures/test-game.tsx` (yalnızca testlerde derlenir).
+
+## Sahtekâr
+
+Bir kişi dışında herkes aynı kelimeyi görür, sahtekâr yalnızca kategoriyi bilir. Herkes sırayla tek kelimelik ipucu verir, sonra oylama yapılır. Çoğunluk isterse aynı elde bir ipucu turu daha oynanır. Eller yönetici bitirene kadar sürer.
+
+- Sahtekârı bilen 2 puan, yakalanmayan sahtekâr 3 puan alır. Eşitlikte sahtekâr kaçar.
+- Oyun bitince toplam sıralama gecenin puanına çevrilir (10, 7, 5, 3, 2, 1).
+- Kelimeler `src/games/sahtekar/words.ts` içindedir.
 
 ## Geliştirme
 

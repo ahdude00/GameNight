@@ -4,7 +4,7 @@ import { score } from '../core/scores';
 import type { Pid } from '../core/types';
 import { findGame } from '../games';
 import { connected, keepAwake } from '../net/connection';
-import { act, awaited, closeGame, join, leave, live, missed, restart, sending, skip, startGame, timeLeft, undoLast, type Live } from '../net/game';
+import { act, awaited, closeGame, finish, join, leave, live, missed, restart, sending, skip, startGame, timeLeft, undoLast, type Live } from '../net/game';
 import { here, isAdmin, me, nameOf } from '../net/store';
 import { Avatar } from './Avatar';
 import { Podium } from './Home';
@@ -33,12 +33,14 @@ const lastMove = (g: Live) => {
   const last = g.env.last;
   if (!last) return 'Önceki hâle döner';
   const who = nameOf(last.pid);
-  return { act: `${who} son hamleyi yaptı`, skip: `${who} pas geçildi`, timeout: `${who} için süre doldu`, leave: `${who} çıkarıldı`, join: `${who} geri alındı` }[last.kind];
+  return { act: `${who} son hamleyi yaptı`, skip: `${who} pas geçildi`, timeout: `${who} için süre doldu`, leave: `${who} çıkarıldı`, join: `${who} geri alındı`, finish: `${who} oyunu bitirdi` }[last.kind];
 };
 
+export type ManageMode = 'menu' | 'skip' | 'leave' | 'finish' | 'restart' | 'stop';
+
 /** Yöneticinin oyun sırasındaki düğmeleri. */
-export function Manage({ onClose }: { onClose(): void }) {
-  const [mode, setMode] = useState<'menu' | 'skip' | 'leave' | 'restart' | 'stop'>('menu');
+export function Manage({ onClose, initial = 'menu' }: { onClose(): void; initial?: ManageMode }) {
+  const [mode, setMode] = useState<ManageMode>(initial);
   const g = live.value;
   // Yalnızca ekranda görülen hamle geri alınsın.
   if (!g) return null;
@@ -54,20 +56,24 @@ export function Manage({ onClose }: { onClose(): void }) {
     <div class="stack"><p>{text}</p><div class="row"><button class="btn" onClick={() => setMode('menu')}>Vazgeç</button><button class="btn red" disabled={busy} onClick={() => run(task)}>{yes}</button></div></div>
   );
   const wait = awaited.value;
+  const endless = !!g.module.rules.finish && !g.env.ranking;
+  const countable = endless && !!g.module.rules.finish!(g.env.game);
   return (
-    <Sheet title={{ menu: 'Oyunu yönet', skip: 'Kim pas geçilsin?', leave: 'Kim çıkarılsın?', restart: 'Baştan başlasın mı?', stop: 'Oyun kapansın mı?' }[mode]} onClose={onClose}>
+    <Sheet title={{ menu: 'Oyunu yönet', skip: 'Kim pas geçilsin?', leave: 'Kim çıkarılsın?', finish: 'Oyun bitsin mi?', restart: 'Baştan başlasın mı?', stop: 'Oyun kapansın mı?' }[mode]} onClose={onClose}>
       {mode === 'menu' && <div>
         {item('undo', 'Son hamleyi geri al', lastMove(g), () => run(() => undoLast(g.rev)), g.env.undoTo === null)}
         {item('skip', 'Pas geç', wait.length ? `Beklenen: ${names(wait)}` : 'Şu an beklenen yok', () => (wait.length === 1 ? run(() => skip(wait[0]!)) : setMode('skip')), !wait.length)}
         {item('leave', 'Birini oyundan çıkar', 'Oyun onsuz devam eder', () => setMode('leave'), inGame(g.env).length <= 2)}
         {g.env.out.map((p) => item('join', `${nameOf(p)} geri dönsün`, 'Kaldığı yerden katılır', () => run(() => join(p))))}
+        {endless && item('crown', 'Oyunu bitir', countable ? 'Puanlar verilir, sıralama açılır' : 'Önce bir el tamamlanmalı', () => setMode('finish'), !countable)}
         {item('restart', 'Oyunu baştan başlat', 'Bu oyundaki hamleler silinir', () => setMode('restart'))}
         {item('stop', 'Oyunu kapat', 'Herkes ana sayfaya döner', () => setMode('stop'))}
       </div>}
       {mode === 'skip' && who(wait, skip)}
       {mode === 'leave' && who(inGame(g.env), leave)}
+      {mode === 'finish' && sure('Kazananlar açıklanır ve puanlar gecenin sıralamasına eklenir. Yarım kalan el sayılmaz.', 'Oyunu bitir', finish)}
       {mode === 'restart' && sure('Bu oyundaki bütün hamleler silinir. Yanlışlıkla olursa geri alabilirsin.', 'Baştan başlat', restart)}
-      {mode === 'stop' && sure('Yarım kalan oyun puan vermez.', 'Kapat', closeGame)}
+      {mode === 'stop' && sure(countable ? 'Bu oyundaki puanlar silinir. Puanlar sayılsın istiyorsan vazgeçip “Oyunu bitir”i seç.' : 'Yarım kalan oyun puan vermez.', 'Kapat', closeGame)}
     </Sheet>
   );
 }
@@ -129,7 +135,7 @@ function Finished({ g, onLeave }: { g: Live; onLeave(): void }) {
 }
 
 export function Table({ onLeave }: { onLeave(): void }) {
-  const [manage, setManage] = useState(false);
+  const [manage, setManage] = useState<ManageMode | null>(null);
   const g = live.value!;
   const absent = useAbsent();
   useEffect(() => keepAwake(), []);
@@ -147,7 +153,7 @@ export function Table({ onLeave }: { onLeave(): void }) {
       <Bulbs share={time ? time.left / time.total : 1} running={time ? time.running : true} />
       <header class="wrap top" style={{ minHeight: '56px', justifyContent: 'space-between' }}>
         <div><strong>{findGame(g.meta.game)?.name}</strong>{time && <div class="soft" data-testid="time">{time.running ? `${Math.ceil(time.left)} saniye` : 'Süre durdu'}</div>}</div>
-        {isAdmin.value && <button class="icon" aria-label="Oyunu yönet" onClick={() => setManage(true)}><Icon name="crown" /></button>}
+        {isAdmin.value && <button class="icon" aria-label="Oyunu yönet" onClick={() => setManage('menu')}><Icon name="crown" /></button>}
       </header>
       {missed.value > 0 && <div class="wrap"><div class="note" role="status"><span>Sen yokken {missed.value} hamle oynandı</span><button onClick={() => { missed.value = 0; }}>Tamam</button></div></div>}
       {g.env.out.includes(me.value) && <div class="wrap"><div class="note"><span>Şu an izliyorsun. Yönetici seni oyuna geri alabilir.</span></div></div>}
@@ -156,11 +162,12 @@ export function Table({ onLeave }: { onLeave(): void }) {
           : <>
             <main style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
               <View state={g.env.game} me={me.value} players={inGame(g.env)} nameOf={nameOf} resumed={first.current === g.rev}
-                canAct={mine && connected.value && sending.value === 0} act={(a) => { void attempt(() => act(step, a)); }} />
+                canAct={mine && connected.value && sending.value === 0} act={(a) => { void attempt(() => act(step, a)); }}
+                finish={isAdmin.value && rules.finish?.(g.env.game) ? () => setManage('finish') : undefined} />
             </main>
             {away.length > 0 && <div class="wrap" style={{ paddingBottom: '20px' }}><div class="note"><span>{names(away)} şu an burada değil</span></div></div>}
           </>}
-      {manage && <Manage onClose={() => setManage(false)} />}
+      {manage && <Manage initial={manage} onClose={() => setManage(null)} />}
     </div>
   );
 }
