@@ -52,6 +52,13 @@ function die(): Mesh {
   }));
 }
 
+/**
+ * Telefonun gücüne göre kalite. Kareler gecikirse bir basamak iner ve o telefonda öyle kalır:
+ * 0 tam, 1 düşük çözünürlük, 2 gölgesiz, 3 yalnızca oyun oynarken çizer (kar ve tren durur, dokunma beklemez).
+ */
+let level = 0;
+const SAMPLE = 10;
+
 interface Hop { from: Vector3; to: Vector3; at: number; ms: number; high: number }
 
 /** 3B tahtayı kurar. Oyunu bilmez; yalnızca kendisine verilen `Scene` ile önceki arasındaki farkı canlandırır. */
@@ -64,8 +71,6 @@ export async function openStage(box: HTMLElement, kind: Kind, seats: Seat[], tap
   const faces = await Promise.all(seats.map((s) => picture(s.face)));
 
   const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  let ratio = Math.min(devicePixelRatio, 1.75);
-  renderer.setPixelRatio(ratio);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
@@ -90,6 +95,11 @@ export async function openStage(box: HTMLElement, kind: Kind, seats: Seat[], tap
   sun.shadow.normalBias = 0.03;
   sun.shadow.radius = 3;
   space.add(sun);
+  const setQuality = () => {
+    renderer.setPixelRatio(Math.min(devicePixelRatio, level ? 1 : 1.75) * (level > 1 ? 0.75 : 1));
+    sun.castShadow = level < 2;
+  };
+  setQuality();
   const lamps: [number, number, number, number][] = [[0, 3.4, 2, 60], [-3.4, 2, -2.4, 34], [3.4, 2, 2.8, 34], [-3, 2, 3.4, 30], [3, 2, -3.4, 30]];
   if (inGlobe) for (const [x, y, z, power] of lamps) { const l = new PointLight('#FFB85C', power, 9); l.position.set(x, y, z); space.add(l); }
 
@@ -283,7 +293,10 @@ export async function openStage(box: HTMLElement, kind: Kind, seats: Seat[], tap
   let dead = false;
   let last = 0;
   let rail = 0;
-  let slow = 0;
+  const pixel = new Uint8Array(4);
+  let count = 0;
+  let spent = 0;
+  let rest = 0;
   function frame(t: number) {
     if (dead) return;
     requestAnimationFrame(frame);
@@ -296,12 +309,21 @@ export async function openStage(box: HTMLElement, kind: Kind, seats: Seat[], tap
       if (Math.abs(d) > 0.0008) moving = true;
     }
     // Oyun beklerken pil için saniyede 30 kare; oynayan bir şey yoksa hiç çizilmez.
-    if (!moving && !dirty && (gap < 32 || (!snow && (!train.length || still)))) return;
+    const idle = !moving && !dirty;
+    if (idle && (gap < 32 || level === 3 || (!snow && (!train.length || still)))) return;
+    // Çok yavaş telefonda çizimler arasında dokunmaya yer kalsın.
+    if (level === 3 && gap < rest) return;
     last = t;
     for (const q of Object.keys(goal) as (keyof typeof goal)[]) now[q] += (goal[q] - now[q]) * k;
-    // Yavaş telefonda çözünürlük kendiliğinden düşer.
-    if (moving && gap > 45 && gap < 500) slow++; else if (moving && slow > 0) slow -= 0.25;
-    if (slow > 25 && ratio > 0.8) { ratio = Math.max(0.75, ratio - 0.35); slow = 0; renderer.setPixelRatio(ratio); }
+    // Uzun aralar (kilit, boşta bekleme) sayılmaz.
+    if (gap < 1500 && level < 3) {
+      spent += gap;
+      if (++count === SAMPLE) {
+        if (spent / SAMPLE > 70) { level++; setQuality(); dirty = true; }
+        count = spent = 0;
+      }
+    }
+    const began = performance.now();
 
     hops.forEach((h, i) => {
       if (!h) return;
@@ -337,6 +359,11 @@ export async function openStage(box: HTMLElement, kind: Kind, seats: Seat[], tap
     fog.near = now.dist * 1.7;
     fog.far = now.dist * (inGlobe ? 5 : 3.4);
     renderer.render(space, camera);
+    if (level === 3) {
+      // Çizimin gerçekten bitmesi beklenir ki süresi ölçülebilsin.
+      renderer.getContext().readPixels(0, 0, 1, 1, renderer.getContext().RGBA, renderer.getContext().UNSIGNED_BYTE, pixel);
+      rest = (performance.now() - began) * 2;
+    }
   }
 
   // ---- Dokunma: az oynayan parmak seçer, çok oynayan kamerayı çevirir, iki parmak yakınlaştırır ----
