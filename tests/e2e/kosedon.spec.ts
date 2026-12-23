@@ -217,67 +217,72 @@ const look = async (p: Phone, name: 'Tahta' | 'Küre' | 'Masa') => {
   if (name !== 'Tahta') await expect(p.page.locator('.k-3d')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
 };
 
-test('3B görünümler: aynı oyun oynanır, seçim kalır, ekran kartı bırakınca toparlanır', async ({ browser, ns }) => {
-  test.setTimeout(240_000);
-  const night = await sixPhones(browser, ns);
-  await open(night);
-  const s = await state(night);
-  const [globe, desk] = [by(night, s.players[0]!), by(night, s.players[1]!)];
-  await Promise.all([look(globe, 'Küre'), look(desk, 'Masa')]);
-  // İki kişinin sırası 3B ekranlardan oynanır; diğer dört telefon Tahta'da kalır.
-  while ((await state(night)).turn < 2) await step(night);
-  await Promise.all(night.phones.map(idle));
-  await expect(by(night, s.players[2]!).page.locator('.k-3d')).toHaveCount(0);
+// Ekran kartı olmayan makinede 3B bütün işlemciyi ister; bu testler birbirini beklesin.
+test.describe('3B', () => {
+  test.describe.configure({ mode: 'default' });
 
-  // Seçim telefonda durur.
-  await globe.page.reload();
-  await expect(globe.page.locator('.k-3d[data-kind=kure]')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
-  // Kareye dokununca bilgisi açılır.
-  await globe.page.getByRole('button', { name: 'Tümü' }).click();
-  await expect(async () => {
-    const box = (await globe.page.locator('.k-3d canvas').boundingBox())!;
-    for (let k = 0; k < 8; k++) {
-      await globe.page.mouse.click(box.x + box.width * 0.5, box.y + box.height * (0.4 + k * 0.05));
-      if (await globe.page.getByRole('dialog').isVisible()) return;
-    }
-    throw new Error('kare açılmadı');
-  }).toPass({ timeout: 30_000 });
-  await globe.page.getByRole('button', { name: 'Kapat', exact: true }).click();
-
-  // Telefon belleği geri alırsa görünüm yeniden kurulur; hemen yine alırsa Tahta'ya döner.
-  const lose = (p: Phone) => p.page.locator('.k-3d canvas').evaluate((c: HTMLCanvasElement) => c.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext());
-  await desk.page.locator('.k-3d canvas').evaluate((c) => c.setAttribute('data-old', ''));
-  await lose(desk);
-  await expect(desk.page.locator('.k-3d canvas:not([data-old])')).toHaveCount(1, { timeout: 60_000 });
-  await expect(desk.page.locator('.k-3d')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
-  await lose(desk);
-  await expect(desk.page.locator('.k-tile')).toHaveCount(36);
-  await expect(desk.page.getByText('Tahta açıldı')).toBeVisible();
-
-  // 3B'yi hiç açamayan telefon da oyunda kalır.
-  await desk.page.evaluate(() => { HTMLCanvasElement.prototype.getContext = ((get) => function (this: HTMLCanvasElement, ...a: any[]) { return a[0].startsWith('webgl') ? null : (get as any).apply(this, a); })(HTMLCanvasElement.prototype.getContext) as any; });
-  await desk.page.getByRole('button', { name: 'Görünümü değiştir' }).click();
-  await desk.page.getByRole('dialog').getByRole('button', { name: 'Küre' }).click();
-  await expect(desk.page.locator('.k-tile')).toHaveCount(36, { timeout: 60_000 });
-});
-
-for (const [name, kind] of [['Küre', 'kure'], ['Masa', 'masa']] as const) {
-  test(`3B ${name} ekranları her boyuta sığar`, async ({ browser, ns }) => {
+  test('3B görünümler: aynı oyun oynanır, seçim kalır, ekran kartı bırakınca toparlanır', async ({ browser, ns }) => {
     test.setTimeout(240_000);
     const night = await sixPhones(browser, ns);
     await open(night);
-    const me = by(night, (await state(night)).players[0]!);
-    await idle(me);
-    await look(me, name);
-    for (const [phase, more] of [
-      ['hamle', (s) => { s.phase = 'manage'; }], ['artirma', (s) => { s.phase = 'auction'; s.bids = {}; }], ['kira', (s) => { s.phase = 'rent'; s.pos[me.pid] = 32; }],
-    ] as [string, (s: State) => void][]) {
-      await put(night, set(more));
-      await check(me.page, `${kind}-${phase}`);
-    }
-    await me.page.getByRole('button', { name: 'Tümü' }).click();
-    await check(me.page, `${kind}-tumu`);
-    await me.page.getByRole('button', { name: 'Görünümü değiştir' }).click();
-    await check(me.page, `${kind}-secim`);
+    const s = await state(night);
+    const [globe, desk] = [by(night, s.players[0]!), by(night, s.players[1]!)];
+    await Promise.all([look(globe, 'Küre'), look(desk, 'Masa')]);
+    // İki kişinin sırası 3B ekranlardan oynanır; diğer dört telefon Tahta'da kalır.
+    while ((await state(night)).turn < 2) await step(night);
+    await Promise.all(night.phones.map(idle));
+    await expect(by(night, s.players[2]!).page.locator('.k-3d')).toHaveCount(0);
+
+    // Seçim telefonda durur.
+    await globe.page.reload();
+    await expect(globe.page.locator('.k-3d[data-kind=kure]')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
+    // Kareye dokununca bilgisi açılır.
+    await globe.page.getByRole('button', { name: 'Tümü' }).click();
+    await expect(async () => {
+      const box = (await globe.page.locator('.k-3d canvas').boundingBox())!;
+      for (let k = 0; k < 8; k++) {
+        await globe.page.mouse.click(box.x + box.width * 0.5, box.y + box.height * (0.4 + k * 0.05));
+        if (await globe.page.getByRole('dialog').isVisible()) return;
+      }
+      throw new Error('kare açılmadı');
+    }).toPass({ timeout: 30_000 });
+    await globe.page.getByRole('button', { name: 'Kapat', exact: true }).click();
+
+    // Telefon belleği geri alırsa görünüm yeniden kurulur; hemen yine alırsa Tahta'ya döner.
+    const lose = (p: Phone) => p.page.locator('.k-3d canvas').evaluate((c: HTMLCanvasElement) => c.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext());
+    await desk.page.locator('.k-3d canvas').evaluate((c) => c.setAttribute('data-old', ''));
+    await lose(desk);
+    await expect(desk.page.locator('.k-3d canvas:not([data-old])')).toHaveCount(1, { timeout: 60_000 });
+    await expect(desk.page.locator('.k-3d')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
+    await lose(desk);
+    await expect(desk.page.locator('.k-tile')).toHaveCount(36);
+    await expect(desk.page.getByText('Tahta açıldı')).toBeVisible();
+
+    // 3B'yi hiç açamayan telefon da oyunda kalır.
+    await desk.page.evaluate(() => { HTMLCanvasElement.prototype.getContext = ((get) => function (this: HTMLCanvasElement, ...a: any[]) { return a[0].startsWith('webgl') ? null : (get as any).apply(this, a); })(HTMLCanvasElement.prototype.getContext) as any; });
+    await desk.page.getByRole('button', { name: 'Görünümü değiştir' }).click();
+    await desk.page.getByRole('dialog').getByRole('button', { name: 'Küre' }).click();
+    await expect(desk.page.locator('.k-tile')).toHaveCount(36, { timeout: 60_000 });
   });
-}
+
+  for (const [name, kind] of [['Küre', 'kure'], ['Masa', 'masa']] as const) {
+    test(`3B ${name} ekranları her boyuta sığar`, async ({ browser, ns }) => {
+      test.setTimeout(240_000);
+      const night = await sixPhones(browser, ns);
+      await open(night);
+      const me = by(night, (await state(night)).players[0]!);
+      await idle(me);
+      await look(me, name);
+      for (const [phase, more] of [
+        ['hamle', (s) => { s.phase = 'manage'; }], ['artirma', (s) => { s.phase = 'auction'; s.bids = {}; }], ['kira', (s) => { s.phase = 'rent'; s.pos[me.pid] = 32; }],
+      ] as [string, (s: State) => void][]) {
+        await put(night, set(more));
+        await check(me.page, `${kind}-${phase}`);
+      }
+      await me.page.getByRole('button', { name: 'Tümü' }).click();
+      await check(me.page, `${kind}-tumu`);
+      await me.page.getByRole('button', { name: 'Görünümü değiştir' }).click();
+      await check(me.page, `${kind}-secim`);
+    });
+  }
+});

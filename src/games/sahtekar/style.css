@@ -1,4 +1,5 @@
-.s-view { flex: 1; display: flex; flex-direction: column; position: relative; }
+/* Dağıtılan kart dönerek gelirken sayfa yana kaymasın. */
+.s-view { overflow-x: clip; flex: 1; display: flex; flex-direction: column; position: relative; }
 .s-main { flex: 1; display: flex; flex-direction: column; gap: 14px; padding-top: 12px; padding-bottom: 0; }
 .s-center { text-align: center; } .s-center.soft { font-size: 16px; }
 .s-foot { position: sticky; bottom: 0; z-index: 2; margin-top: auto; padding: 10px 0 max(20px, env(safe-area-inset-bottom)); background: var(--deep); display: flex; flex-direction: column; gap: 10px; }
