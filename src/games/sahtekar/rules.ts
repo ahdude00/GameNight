@@ -80,7 +80,7 @@ function finishHand(s: State) {
   s.phase = 'sonuc';
 }
 
-/** Beklenen kimse kalmadıysa sonraki aşamaya geçer. */
+/** Beklenen kimse kalmadıysa sonraki aşamaya geçer. Eldeki herkes çıkmış da olabilir. */
 function advance(s: State): State {
   if (s.phase === 'kart' && s.order.every((p) => s.ready.includes(p))) s.phase = 'ipucu';
   if (s.phase === 'ipucu' && s.turn >= s.order.length) { s.phase = 'oy'; s.votes = {}; }
@@ -89,7 +89,7 @@ function advance(s: State): State {
     if (cast.filter((v) => v === MORE).length * 2 > cast.length) {
       Object.assign(s, { phase: 'ipucu', lap: s.lap + 1, turn: 0, votes: {} });
     } else finishHand(s);
-  } else if (s.phase === 'sonuc' && s.ready.length >= enough(s)) {
+  } else if (s.phase === 'sonuc' && (!s.order.length || s.ready.length >= enough(s))) {
     s.before = { impostor: s.impostor, word: s.card.word, void: false };
     dealHand(s);
   }

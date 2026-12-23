@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apply, inGame, start, waiting, type Envelope, type Op } from '../../src/core/engine';
 import { RuleError } from '../../src/core/types';
 import { MORE, rules, type State } from '../../src/games/sahtekar/rules';
@@ -20,6 +20,8 @@ const nextHand = (env: Envelope<State>) => {
   while (env.game.deal === deal) env = act(env, waiting(rules, env)[0]!, { ready: true });
   return env;
 };
+
+afterEach(() => { vi.restoreAllMocks(); });
 
 describe('sahtekâr', () => {
   it('yönetici bitirene kadar el üstüne el oynanır, puanlar birikir', () => {
@@ -112,9 +114,23 @@ describe('sahtekâr', () => {
     expect(env.game.order).toContain(x);
   });
 
+  it('sonuç ekranında elin bütün oyuncuları çıkarsa kalanlarla yeni el başlar', () => {
+    let env = start(rules, ['a', 'b', 'c', 'd']) as Envelope<State>;
+    // c ve d çıkıp döner: bu elde değiller, sonraki eli beklerler.
+    for (const type of ['leave', 'join'] as const) for (const pid of ['c', 'd']) env = go(env, { type, pid });
+    while (env.game.phase !== 'sonuc') {
+      const pid = waiting(rules, env)[0]!;
+      env = go(env, { type: 'skip', pid, step: rules.step(env.game) });
+    }
+    for (const pid of [...env.game.order]) if (inGame(env).length > 2) env = go(env, { type: 'leave', pid });
+    expect(waiting(rules, env).length).toBeGreaterThan(0);
+  });
+
   it('rastgele gecede oyun hiç kilitlenmez', () => {
-    for (let seed = 0; seed < 60; seed++) {
+    for (let seed = 0; seed < Number(process.env.NIGHTS ?? 150); seed++) {
       const rnd = random(seed);
+      // Kartlar da tohumdan gelsin: hata çıkarsa aynı gece yeniden oynanabilsin.
+      vi.spyOn(Math, 'random').mockImplementation(rnd);
       const pick = <T,>(list: T[]) => list[Math.floor(rnd() * list.length)]!;
       let env = start(rules, P.slice(0, 3 + (seed % 4))) as Envelope<State>;
       for (let i = 0; i < 400; i++) {
