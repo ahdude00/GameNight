@@ -2,28 +2,29 @@
 // koşullar burada bir kez yazılır. Değişiklikten sonra: npm run rules
 import { writeFileSync } from 'node:fs';
 
-const session = "root.child('sessions').child(auth.uid)";
-const pid = `${session}.child('pid').val()`;
-// Yönetici linki yenileyince anahtar değişir ve eski link bağlı telefonlarda da düşer.
-const member = `(auth != null && ${session}.exists() && root.child('keys').child(${pid}).val() === ${session}.child('key').val())`;
-const admin = `(${member} && root.child('admins').child(${pid}).val() === true)`;
-// Site hiç kurulmadıysa ilk gelen kişi kendini yönetici olarak ekleyebilir.
-const setup = "(auth != null && !root.child('setup').exists())";
-const adminOrSetup = `${admin} || ${setup}`;
-const inGame = () => `(${member} && root.child('games').child($gid).child('meta').child('players').child(${pid}).exists())`;
-
 const text = (max) => `newData.isString() && newData.val().length > 0 && newData.val().length <= ${max}`;
 
-const rules = {
-  rules: {
-    '.read': false,
-    '.write': false,
+/**
+ * Sitenin bütün kuralları. Deneme alanı aynı kuralları `dev` altında, kendi oyuncularıyla kullanır.
+ * guest: henüz oyuncu olmadan kurulumu yapabilen; keyReader: anahtarları okuyabilen.
+ */
+function site(root, guest, keyReader) {
+  const session = `${root}.child('sessions').child(auth.uid)`;
+  const pid = `${session}.child('pid').val()`;
+  // Yönetici linki yenileyince anahtar değişir ve eski link bağlı telefonlarda da düşer.
+  const member = `(auth != null && ${session}.exists() && ${root}.child('keys').child(${pid}).val() === ${session}.child('key').val())`;
+  const admin = `(${member} && ${root}.child('admins').child(${pid}).val() === true)`;
+  // Site hiç kurulmadıysa ilk gelen kişi kendini yönetici olarak ekleyebilir.
+  const setup = `(${guest} && !${root}.child('setup').exists())`;
+  const adminOrSetup = `${admin} || ${setup}`;
+  const inGame = () => `(${member} && ${root}.child('games').child($gid).child('meta').child('players').child(${pid}).exists())`;
+  const tree = {
     setup: {
-      '.read': 'auth != null',
+      '.read': guest,
       '.write': `${setup} && newData.val() === true`,
     },
     keys: {
-      '.read': admin,
+      '.read': keyReader(admin),
       $pid: { '.write': adminOrSetup, '.validate': 'newData.isString() && newData.val().length >= 20' },
     },
     admins: {
@@ -84,6 +85,21 @@ const rules = {
         '.validate': "newData.hasChildren(['game','at','points','place'])",
       },
     },
+  };
+  return { tree, member };
+}
+
+const real = site('root', 'auth != null', (admin) => admin);
+// Deneme alanına yalnızca gerçek sitede oyuncu olan telefonlar girer ve istediği deneme oyuncusuna geçer.
+const dev = site("root.child('dev')", real.member, () => real.member);
+
+const rules = {
+  rules: {
+    '.read': false,
+    '.write': false,
+    ...real.tree,
+    // Buradan yalnızca alanın tamamı silinebilir.
+    dev: { '.write': `${real.member} && !newData.exists()`, ...dev.tree },
   },
 };
 

@@ -1,10 +1,10 @@
 import { computed, signal } from '@preact/signals';
-import { get, onDisconnect, onValue, push, ref, remove, serverTimestamp, set, update } from 'firebase/database';
+import { get, onDisconnect, onValue, push, remove, serverTimestamp, set, update } from 'firebase/database';
 import { randomId } from '../core/ids';
 import { BEAT_MS, isHere, type Conns } from '../core/presence';
 import type { GameResult, Pid, Player } from '../core/types';
 import { connected, now, serverNow, visible } from './connection';
-import { db } from './firebase';
+import { node } from './firebase';
 
 export const me = signal<Pid>('');
 export const players = signal<Record<Pid, Player>>({});
@@ -26,7 +26,7 @@ export const order = computed(() =>
 export const nameOf = (pid: Pid) => players.value[pid]?.name ?? 'Eski oyuncu';
 
 function watchPresence(pid: Pid) {
-  const conns = ref(db, `presence/${pid}`);
+  const conns = node(`presence/${pid}`);
   let mine: ReturnType<typeof push> | null = null;
   const write = () => {
     if (mine && connected.value) void set(mine, { at: serverTimestamp(), visible: visible.value }).catch(() => {});
@@ -52,11 +52,11 @@ export function openStore(pid: Pid): () => void {
   const got = (name: string) => { need.delete(name); if (!need.size) loaded.value = true; };
   const quiet = () => {};
   const stops = [
-    onValue(ref(db, 'players'), (s) => { players.value = s.val() ?? {}; got('players'); }, quiet),
-    onValue(ref(db, 'admins'), (s) => { admins.value = s.val() ?? {}; got('admins'); }, quiet),
-    onValue(ref(db, 'active'), (s) => { active.value = s.val(); got('active'); }, quiet),
-    onValue(ref(db, 'results'), (s) => { results.value = s.val() ?? {}; got('results'); }, quiet),
-    onValue(ref(db, 'presence'), (s) => { presence.value = s.val() ?? {}; }, quiet),
+    onValue(node('players'), (s) => { players.value = s.val() ?? {}; got('players'); }, quiet),
+    onValue(node('admins'), (s) => { admins.value = s.val() ?? {}; got('admins'); }, quiet),
+    onValue(node('active'), (s) => { active.value = s.val(); got('active'); }, quiet),
+    onValue(node('results'), (s) => { results.value = s.val() ?? {}; got('results'); }, quiet),
+    onValue(node('presence'), (s) => { presence.value = s.val() ?? {}; }, quiet),
     watchPresence(pid),
   ];
   return () => { stops.forEach((stop) => stop()); loaded.value = false; };
@@ -66,7 +66,7 @@ export function openStore(pid: Pid): () => void {
 
 export async function addPlayer(data: Pick<Player, 'name' | 'avatar' | 'ball'>): Promise<Pid> {
   const pid = randomId(8);
-  await update(ref(db), {
+  await update(node(), {
     [`players/${pid}`]: { ...data, createdAt: now() },
     [`keys/${pid}`]: randomId(26),
   });
@@ -74,17 +74,17 @@ export async function addPlayer(data: Pick<Player, 'name' | 'avatar' | 'ball'>):
 }
 
 export const editPlayer = (pid: Pid, data: Pick<Player, 'name' | 'avatar' | 'ball'>) =>
-  update(ref(db, `players/${pid}`), data);
+  update(node(`players/${pid}`), data);
 
 export const removePlayer = (pid: Pid) =>
-  update(ref(db), {
+  update(node(), {
     [`players/${pid}`]: null, [`keys/${pid}`]: null, [`admins/${pid}`]: null, [`presence/${pid}`]: null,
   });
 
-export const keyOf = async (pid: Pid): Promise<string> => (await get(ref(db, `keys/${pid}`))).val();
+export const keyOf = async (pid: Pid): Promise<string> => (await get(node(`keys/${pid}`))).val();
 
 export async function renewKey(pid: Pid): Promise<string> {
   const key = randomId(26);
-  await set(ref(db, `keys/${pid}`), key);
+  await set(node(`keys/${pid}`), key);
   return key;
 }
