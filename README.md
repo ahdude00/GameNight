@@ -22,6 +22,14 @@ Sayfa GitHub Pages'te, kullanıcılar ve oyunların anlık hâli Firebase Realti
 
 **Bilinen ödün:** Ayrı bir sunucu yoktur. Kullanıcı ve oyun açma/kapatma yetkilerini veritabanı kuralları korur, ama oyunun içindeki hamleleri telefonlar işler. Teknik bilgisi olan bir oyuncu, tarayıcı araçlarıyla oyundaki gizli bilgileri görebilir veya oyunun hâlini değiştirebilir.
 
+## Deneme alanı
+
+Sitenin sonuna `?dev` eklenince (ya da yönetici **Oyuncular > Deneme alanı** deyince) aynı sitenin ayrı bir kopyası açılır. Altı hazır oyuncusu vardır ve üstteki düğmeyle aralarında geçilir, böylece bir oyun tek telefonla denenebilir. Kayıtları veritabanında `dev` altındadır; gerçek oyunculara, oyunlara ve puanlara karışmaz. Yalnızca gerçek sitede oyuncu olan telefonlar girebilir. Alanın kendi "sıfırla" düğmesi vardır.
+
+## Veritabanını sıfırlamak
+
+Firebase'de **Realtime Database > Data** bölümünde en üstteki kaydı sil. Bütün oyuncular, linkler ve puanlar gider. Ardından siteyi **hemen ilk sen aç**: ilk kurulumu yapan yönetici olur. Yalnızca puanları silmek için `results`, `games` ve `active` kayıtlarını silmek yeterlidir.
+
 ## Yeni oyun eklemek
 
 `src/core/types.ts` içindeki `GameRules` arayüzünü ve bir `View` bileşenini yaz, `src/games/index.ts` listesine kartını ekle. Kopma, geri alma, pas geçme, süre ve puan hazır gelir. Kendiliğinden bitmeyen oyunlar `finish` fonksiyonunu da yazar; yönetici "Oyunu bitir" deyince puanlar ondan hesaplanır. Başlatırken sorulacak bir seçenek varsa (ör. süre) karta `choice` yazılır. Örnekler: `src/games/sahtekar`, `src/games/kosedon` ve `tests/fixtures/test-game.tsx` (yalnızca testlerde derlenir).

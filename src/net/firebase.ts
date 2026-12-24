@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { connectAuthEmulator, getAuth, type Auth } from 'firebase/auth';
-import { connectDatabaseEmulator, getDatabase, type Database } from 'firebase/database';
+import { connectDatabaseEmulator, getDatabase, ref, type Database } from 'firebase/database';
 import { firebaseConfig } from '../config';
 
 const local = import.meta.env.VITE_EMULATOR === '1';
@@ -13,6 +13,14 @@ const config = local
 export const configured = config !== null;
 export let db: Database;
 export let auth: Auth;
+
+/** Deneme alanı (`?dev`): aynı site, veritabanında `dev` altındaki ayrı kayıtlarla. */
+export const dev = new URLSearchParams(location.search).has('dev');
+export const home = location.pathname + (dev ? '?dev' : '');
+/** Telefondaki kayıtların adı; deneme alanınınkiler gerçek siteninkilere karışmaz. */
+export const localKey = (name: string) => (dev ? `gn.dev.${name}` : `gn.${name}`);
+/** Veritabanındaki yer. Gerçek site ile deneme alanını ayıran tek nokta burasıdır. */
+export const node = (path = '') => ref(db, dev ? `dev/${path}` : path || undefined);
 
 if (config) {
   const app = initializeApp(config);

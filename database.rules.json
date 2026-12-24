@@ -100,6 +100,108 @@
         ".write": "((auth != null && root.child('sessions').child(auth.uid).exists() && root.child('keys').child(root.child('sessions').child(auth.uid).child('pid').val()).val() === root.child('sessions').child(auth.uid).child('key').val()) && root.child('admins').child(root.child('sessions').child(auth.uid).child('pid').val()).val() === true) || ((auth != null && root.child('sessions').child(auth.uid).exists() && root.child('keys').child(root.child('sessions').child(auth.uid).child('pid').val()).val() === root.child('sessions').child(auth.uid).child('key').val()) && root.child('games').child($gid).child('meta').child('players').child(root.child('sessions').child(auth.uid).child('pid').val()).exists())",
         ".validate": "newData.hasChildren(['game','at','points','place'])"
       }
+    },
+    "dev": {
+      ".write": "(auth != null && root.child('sessions').child(auth.uid).exists() && root.child('keys').child(root.child('sessions').child(auth.uid).child('pid').val()).val() === root.child('sessions').child(auth.uid).child('key').val()) && !newData.exists()",
+      "setup": {
+        ".read": "(auth != null && root.child('sessions').child(auth.uid).exists() && root.child('keys').child(root.child('sessions').child(auth.uid).child('pid').val()).val() === root.child('sessions').child(auth.uid).child('key').val())",
+        ".write": "((auth != null && root.child('sessions').child(auth.uid).exists() && root.child('keys').child(root.child('sessions').child(auth.uid).child('pid').val()).val() === root.child('sessions').child(auth.uid).child('key').val()) && !root.child('dev').child('setup').exists()) && newData.val() === true"
+      },
+      "keys": {
+        ".read": "(auth != null && root.child('sessions').child(auth.uid).exists() && root.child('keys').child(root.child('sessions').child(auth.uid).child('pid').val()).val() === root.child('sessions').child(auth.uid).child('key').val())",
+        "$pid": {
+          ".write": "((auth != null && root.child('dev').child('sessions').child(auth.uid).exists() && root.child('dev').child('keys').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === root.child('dev').child('sessions').child(auth.uid).child('key').val()) && root.child('dev').child('admins').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === true) || ((auth != null && root.child('sessions').child(auth.uid).exists() && root.child('keys').child(root.child('sessions').child(auth.uid).child('pid').val()).val() === root.child('sessions').child(auth.uid).child('key').val()) && !root.child('dev').child('setup').exists())",
+          ".validate": "newData.isString() && newData.val().length >= 20"
+        }
+      },
+      "admins": {
+        ".read": "(auth != null && root.child('dev').child('sessions').child(auth.uid).exists() && root.child('dev').child('keys').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === root.child('dev').child('sessions').child(auth.uid).child('key').val())",
+        "$pid": {
+          ".write": "((auth != null && root.child('dev').child('sessions').child(auth.uid).exists() && root.child('dev').child('keys').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === root.child('dev').child('sessions').child(auth.uid).child('key').val()) && root.child('dev').child('admins').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === true) || ((auth != null && root.child('sessions').child(auth.uid).exists() && root.child('keys').child(root.child('sessions').child(auth.uid).child('pid').val()).val() === root.child('sessions').child(auth.uid).child('key').val()) && !root.child('dev').child('setup').exists())",
+          ".validate": "newData.val() === true"
+        }
+      },
+      "players": {
+        ".read": "(auth != null && root.child('dev').child('sessions').child(auth.uid).exists() && root.child('dev').child('keys').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === root.child('dev').child('sessions').child(auth.uid).child('key').val())",
+        "$pid": {
+          ".write": "((auth != null && root.child('dev').child('sessions').child(auth.uid).exists() && root.child('dev').child('keys').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === root.child('dev').child('sessions').child(auth.uid).child('key').val()) && root.child('dev').child('admins').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === true) || ((auth != null && root.child('sessions').child(auth.uid).exists() && root.child('keys').child(root.child('sessions').child(auth.uid).child('pid').val()).val() === root.child('sessions').child(auth.uid).child('key').val()) && !root.child('dev').child('setup').exists())",
+          ".validate": "newData.hasChildren(['name','avatar','ball','createdAt'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20"
+          },
+          "avatar": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20"
+          },
+          "ball": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "sessions": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && (!newData.exists() || newData.child('key').val() === newData.parent().parent().child('keys').child(newData.child('pid').val()).val())",
+          ".validate": "newData.hasChildren(['pid','key'])",
+          "pid": {
+            ".validate": "newData.isString()"
+          },
+          "key": {
+            ".validate": "newData.isString()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "presence": {
+        ".read": "(auth != null && root.child('dev').child('sessions').child(auth.uid).exists() && root.child('dev').child('keys').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === root.child('dev').child('sessions').child(auth.uid).child('key').val())",
+        "$pid": {
+          ".write": "((auth != null && root.child('dev').child('sessions').child(auth.uid).exists() && root.child('dev').child('keys').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === root.child('dev').child('sessions').child(auth.uid).child('key').val()) && root.child('dev').child('admins').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === true) || ((auth != null && root.child('dev').child('sessions').child(auth.uid).exists() && root.child('dev').child('keys').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === root.child('dev').child('sessions').child(auth.uid).child('key').val()) && root.child('dev').child('sessions').child(auth.uid).child('pid').val() === $pid)"
+        }
+      },
+      "active": {
+        ".read": "(auth != null && root.child('dev').child('sessions').child(auth.uid).exists() && root.child('dev').child('keys').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === root.child('dev').child('sessions').child(auth.uid).child('key').val())",
+        ".write": "((auth != null && root.child('dev').child('sessions').child(auth.uid).exists() && root.child('dev').child('keys').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === root.child('dev').child('sessions').child(auth.uid).child('key').val()) && root.child('dev').child('admins').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === true)"
+      },
+      "games": {
+        "$gid": {
+          "meta": {
+            ".read": "(auth != null && root.child('dev').child('sessions').child(auth.uid).exists() && root.child('dev').child('keys').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === root.child('dev').child('sessions').child(auth.uid).child('key').val())",
+            ".write": "((auth != null && root.child('dev').child('sessions').child(auth.uid).exists() && root.child('dev').child('keys').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === root.child('dev').child('sessions').child(auth.uid).child('key').val()) && root.child('dev').child('admins').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === true)"
+          },
+          "state": {
+            ".read": "(auth != null && root.child('dev').child('sessions').child(auth.uid).exists() && root.child('dev').child('keys').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === root.child('dev').child('sessions').child(auth.uid).child('key').val())",
+            ".write": "((auth != null && root.child('dev').child('sessions').child(auth.uid).exists() && root.child('dev').child('keys').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === root.child('dev').child('sessions').child(auth.uid).child('key').val()) && root.child('dev').child('admins').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === true) || ((auth != null && root.child('dev').child('sessions').child(auth.uid).exists() && root.child('dev').child('keys').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === root.child('dev').child('sessions').child(auth.uid).child('key').val()) && root.child('dev').child('games').child($gid).child('meta').child('players').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).exists())",
+            ".validate": "newData.hasChildren(['rev','data','at']) && newData.child('rev').isNumber() && newData.child('data').isString() && ((!data.exists() && newData.child('rev').val() === 1) || newData.child('rev').val() === data.child('rev').val() + 1)"
+          },
+          "history": {
+            ".read": "(auth != null && root.child('dev').child('sessions').child(auth.uid).exists() && root.child('dev').child('keys').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === root.child('dev').child('sessions').child(auth.uid).child('key').val())",
+            "$rev": {
+              ".write": "(((auth != null && root.child('dev').child('sessions').child(auth.uid).exists() && root.child('dev').child('keys').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === root.child('dev').child('sessions').child(auth.uid).child('key').val()) && root.child('dev').child('admins').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === true) || ((auth != null && root.child('dev').child('sessions').child(auth.uid).exists() && root.child('dev').child('keys').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === root.child('dev').child('sessions').child(auth.uid).child('key').val()) && root.child('dev').child('games').child($gid).child('meta').child('players').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).exists())) && !data.exists()",
+              ".validate": "newData.isString()"
+            }
+          },
+          "clocks": {
+            ".read": "(auth != null && root.child('dev').child('sessions').child(auth.uid).exists() && root.child('dev').child('keys').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === root.child('dev').child('sessions').child(auth.uid).child('key').val())",
+            "$pid": {
+              ".write": "((auth != null && root.child('dev').child('sessions').child(auth.uid).exists() && root.child('dev').child('keys').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === root.child('dev').child('sessions').child(auth.uid).child('key').val()) && root.child('dev').child('games').child($gid).child('meta').child('players').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).exists()) && root.child('dev').child('sessions').child(auth.uid).child('pid').val() === $pid"
+            }
+          }
+        }
+      },
+      "results": {
+        ".read": "(auth != null && root.child('dev').child('sessions').child(auth.uid).exists() && root.child('dev').child('keys').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === root.child('dev').child('sessions').child(auth.uid).child('key').val())",
+        "$gid": {
+          ".write": "((auth != null && root.child('dev').child('sessions').child(auth.uid).exists() && root.child('dev').child('keys').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === root.child('dev').child('sessions').child(auth.uid).child('key').val()) && root.child('dev').child('admins').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === true) || ((auth != null && root.child('dev').child('sessions').child(auth.uid).exists() && root.child('dev').child('keys').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).val() === root.child('dev').child('sessions').child(auth.uid).child('key').val()) && root.child('dev').child('games').child($gid).child('meta').child('players').child(root.child('dev').child('sessions').child(auth.uid).child('pid').val()).exists())",
+          ".validate": "newData.hasChildren(['game','at','points','place'])"
+        }
+      }
     }
   }
 }

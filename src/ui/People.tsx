@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import type { Pid, Player } from '../core/types';
+import { dev } from '../net/firebase';
 import { linkFor } from '../net/identity';
 import { addPlayer, admins, editPlayer, here, keyOf, me, nameOf, order, players, removePlayer, renewKey } from '../net/store';
 import { Avatar, Ornament, balls, looks } from './Avatar';
@@ -120,6 +121,7 @@ export function People() {
         ))}
       </ul>
       <button class="btn gold" disabled={full} onClick={() => setOpen('new')}><Icon name="plus" />{full ? 'En fazla 10 kişi' : 'Oyuncu ekle'}</button>
+      {!dev && <a class="act" href="?dev"><Icon name="games" size={26} /><span><b>Deneme alanı</b><small>Hazır oyuncularla dene, gerçek puanlara karışmaz</small></span></a>}
       {open === 'new' && (
         <Sheet title="Oyuncu ekle" onClose={() => setOpen(null)}>
           <PlayerForm submit="Ekle" onSubmit={async (data) => setOpen(await addPlayer(data))} />

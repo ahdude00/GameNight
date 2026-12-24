@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'preact/hooks';
 import { inGame } from '../core/engine';
 import { connected, tick, visible } from '../net/connection';
-import { configured } from '../net/firebase';
+import { configured, dev } from '../net/firebase';
 import { live, loadError, watchGame } from '../net/game';
 import { status } from '../net/identity';
 import { active, isAdmin, loaded, me, openStore } from '../net/store';
+import { DevBar } from './DevBar';
 import { Hello, NotReady } from './Hello';
 import { Home, Nav, Ranking, SetUpGame } from './Home';
 import { People } from './People';
@@ -52,5 +53,5 @@ export function App() {
     return () => stops.reverse().forEach((stop) => stop());
   }, [pid]);
   if (!configured) return <NotReady />;
-  return <>{pid ? <Site /> : <Hello />}<Linking /><Toast /></>;
+  return <>{pid ? <Site /> : <Hello />}{dev && pid && <DevBar />}<Linking /><Toast /></>;
 }
