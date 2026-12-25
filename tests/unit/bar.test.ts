@@ -135,7 +135,7 @@ describe('yalancının barı', () => {
         else env = act(env, pid!, { play: s.hands[pid!]!.map((_, k) => k).filter(() => rnd() < 0.4).slice(0, 3).concat(0).slice(0, 3) });
       }
     }
-  }, 20_000);
+  });
 
   it('shot sıklığı bardak sayısıyla azalır', () => {
     const rate = (cups: string) => {
