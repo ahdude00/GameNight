@@ -116,12 +116,15 @@ describe('yalancının barı', () => {
       for (let i = 0; i < 300; i++) {
         const s = env.game;
         const [pid] = waiting(rules, env);
-        expect(pid).toBeDefined();
-        expect([...s.players].sort()).toEqual([...inGame(env)].sort());
+        // 60 bin adımda expect çağrısı pahalı olduğu için yalnızca bozulan adım bildirilir.
+        const check = (ok: unknown, what: string) => { if (!ok) expect.fail(`${what} (tohum ${seed}, adım ${i})`); };
+        check(pid, 'beklenen kimse yok');
+        check([...s.players].sort().join() === [...inGame(env)].sort().join(), 'oyuncular tutmuyor');
         if (s.phase === 'oyun') {
-          expect(s.hands[pid!]!.length).toBeGreaterThan(0);
-          expect(s.last || s.players.filter((p) => s.hands[p]?.length).length > 1).toBeTruthy();
-        } else expect(closed(s, pid!).length + s.trays[pid!]!.open.length).toBe(s.cups);
+          check(s.hands[pid!]?.length, 'sıradakinin kartı yok');
+          check(s.last || s.players.filter((p) => s.hands[p]?.length).length > 1, 'yapılacak hamle yok');
+        } else check(closed(s, pid!).length + s.trays[pid!]!.open.length === s.cups, 'bardak sayısı tutmuyor');
+        check(Object.values(s.hands).every((h) => h.every((c) => 'KQAJ'.includes(c))), 'bozuk kart');
         const roll = rnd();
         if (roll < 0.03 && inGame(env).length > 2) env = go(env, { type: 'leave', pid: pick(inGame(env)) });
         else if (roll < 0.08 && env.out.length) env = go(env, { type: 'join', pid: pick(env.out) });
@@ -130,10 +133,9 @@ describe('yalancının barı', () => {
         else if (s.phase === 'sonuc') env = act(env, pid!, { deal: true });
         else if (mustCall(s) || (s.last && rnd() < 0.3)) env = act(env, pid!, { call: true });
         else env = act(env, pid!, { play: s.hands[pid!]!.map((_, k) => k).filter(() => rnd() < 0.4).slice(0, 3).concat(0).slice(0, 3) });
-        for (const h of Object.values(env.game.hands)) expect(h.every((c) => 'KQAJ'.includes(c))).toBe(true);
       }
     }
-  });
+  }, 20_000);
 
   it('shot sıklığı bardak sayısıyla azalır', () => {
     const rate = (cups: string) => {
