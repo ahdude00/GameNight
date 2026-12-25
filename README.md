@@ -32,7 +32,7 @@ Firebase'de **Realtime Database > Data** bölümünde en üstteki kaydı sil. B�
 
 ## Yeni oyun eklemek
 
-`src/core/types.ts` içindeki `GameRules` arayüzünü ve bir `View` bileşenini yaz, `src/games/index.ts` listesine kartını ekle. Kopma, geri alma, pas geçme, süre ve puan hazır gelir. Kendiliğinden bitmeyen oyunlar `finish` fonksiyonunu da yazar; yönetici "Oyunu bitir" deyince puanlar ondan hesaplanır. Başlatırken sorulacak bir seçenek varsa (ör. süre) karta `choice` yazılır. Örnekler: `src/games/sahtekar`, `src/games/kosedon`, `src/games/kadrokur` ve `tests/fixtures/test-game.tsx` (yalnızca testlerde derlenir).
+`src/core/types.ts` içindeki `GameRules` arayüzünü ve bir `View` bileşenini yaz, `src/games/index.ts` listesine kartını ekle. Kopma, geri alma, pas geçme, süre ve puan hazır gelir. Kendiliğinden bitmeyen oyunlar `finish` fonksiyonunu da yazar; yönetici "Oyunu bitir" deyince puanlar ondan hesaplanır. Başlatırken sorulacak bir seçenek varsa (ör. süre) karta `choice` yazılır. Örnekler: `src/games/sahtekar`, `src/games/kosedon`, `src/games/kadrokur`, `src/games/bar` ve `tests/fixtures/test-game.tsx` (yalnızca testlerde derlenir).
 
 ## Sahtekâr
 
@@ -62,6 +62,15 @@ Dizi karakterlerinden kadro kurulur, kadrodakiler komik görevlere yollanır, en
 - Her oy 1 puan, görevin birincisine 2 puan daha. Sezonun son görevinde puanlar iki kat. Oyun sonunda eşitliği artan para bozar.
 - Süresi dolan ya da pas geçilen kişi bedava karakter alır, görevde cümlesiz karakter yollar.
 - Karakterler ve görevler `src/games/kadrokur/cast.ts`, çizimler `art.ts` içindedir. Yeni karakter için eşya (`PROP`) çizimi yeterlidir; 10 kişilik bir sezon 40 karakter ister.
+
+## Yalancının Barı
+
+Liar's Bar tarzı blöf oyunu. Elin kartı açılır (ör. Papaz), sırası gelen 1-3 kartı kapalı atar ve hepsinin o kart olduğunu söylemiş olur. Sonraki kişi ya kart atar ya da "Yalancı!" der.
+
+- Haklı çıkan 1 puan alır. Haksız çıkan kendi tepsisindeki kapalı bardaklardan birini açar, yalnızca birinde shot vardır. Boş açtıkça ihtimal artar, shot çıkınca tepsi yenilenir. Başlatırken 6, 4 ya da 3 bardak seçilir.
+- Shot yerine ceza çekilebilir (`src/games/bar/dares.ts`), puanı değiştirmez. Kimse elenmez, eller yönetici bitirene kadar sürer; eşitlikte az shot çıkan öndedir.
+- Deste kişi sayısına göre kurulur: kişi başı 5 kart, dört kişide özgün oyundaki gibi 6 papaz, 6 kız, 6 as ve 2 joker.
+- Süresi dolan ya da pas geçilen kişi için varsa doğru bir kart atılır.
 
 ## Geliştirme
 
