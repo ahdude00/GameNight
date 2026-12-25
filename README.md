@@ -32,7 +32,7 @@ Firebase'de **Realtime Database > Data** bölümünde en üstteki kaydı sil. B�
 
 ## Yeni oyun eklemek
 
-`src/core/types.ts` içindeki `GameRules` arayüzünü ve bir `View` bileşenini yaz, `src/games/index.ts` listesine kartını ekle. Kopma, geri alma, pas geçme, süre ve puan hazır gelir. Kendiliğinden bitmeyen oyunlar `finish` fonksiyonunu da yazar; yönetici "Oyunu bitir" deyince puanlar ondan hesaplanır. Başlatırken sorulacak bir seçenek varsa (ör. süre) karta `choice` yazılır. Örnekler: `src/games/sahtekar`, `src/games/kosedon` ve `tests/fixtures/test-game.tsx` (yalnızca testlerde derlenir).
+`src/core/types.ts` içindeki `GameRules` arayüzünü ve bir `View` bileşenini yaz, `src/games/index.ts` listesine kartını ekle. Kopma, geri alma, pas geçme, süre ve puan hazır gelir. Kendiliğinden bitmeyen oyunlar `finish` fonksiyonunu da yazar; yönetici "Oyunu bitir" deyince puanlar ondan hesaplanır. Başlatırken sorulacak bir seçenek varsa (ör. süre) karta `choice` yazılır. Örnekler: `src/games/sahtekar`, `src/games/kosedon`, `src/games/kadrokur` ve `tests/fixtures/test-game.tsx` (yalnızca testlerde derlenir).
 
 ## Sahtekâr
 
@@ -52,6 +52,16 @@ Zar atılır, sahipsiz şehirler alınır, gelenlerden kira toplanır. Tur sın�
 - Zarlar oyunun başında çekilen bir sayıdan üretilir, bu yüzden her telefonda aynıdır. Telefonlar tahtayı `log` içindeki olayları sırayla oynatarak canlandırır (`playback.ts`).
 - Üç görünümü var: Tahta (2B), Küre ve Masa (3B, Three.js). Herkes kendi telefonunda seçer. 3B dosyaları yalnızca seçilince iner; açılamazsa Tahta'ya dönülür. Sahne `stage3d.ts`, dünya `world.ts`, minyatürler `models.ts` içindedir.
 - Kareler, fiyatlar ve kartlar `src/games/kosedon/board.ts` içindedir. Denge için çok sayıda sanal oyun: `OYUN=1000 npx vitest run tests/unit/kosedon.test.ts`.
+
+## Kadro Kur
+
+Dizi karakterlerinden kadro kurulur, kadrodakiler komik görevlere yollanır, en iyi çözüm oylanır. Dört artırma turu ve dört görev bir sezon eder; sezonlar yönetici bitirene kadar sürer.
+
+- Her turda oyuncu sayısı kadar karakter açılır. Herkes birine gizli teklif verir, en yüksek veren alır. Kaybeden para ödemez, boşta kalan bir karakter ona bedava gelir. Eşitlikte parası az olan alır.
+- Her görevde kadrodan bir karakter yollanır ve işi nasıl çözeceği tek cümleyle yazılır. Her karakter sezonda bir kez oynar.
+- Her oy 1 puan, görevin birincisine 2 puan daha. Sezonun son görevinde puanlar iki kat. Oyun sonunda eşitliği artan para bozar.
+- Süresi dolan ya da pas geçilen kişi bedava karakter alır, görevde cümlesiz karakter yollar.
+- Karakterler ve görevler `src/games/kadrokur/cast.ts`, çizimler `art.ts` içindedir. Yeni karakter için eşya (`PROP`) çizimi yeterlidir; 10 kişilik bir sezon 40 karakter ister.
 
 ## Geliştirme
 
