@@ -24,7 +24,9 @@ Sayfa GitHub Pages'te, kullanıcılar ve oyunların anlık hâli Firebase Realti
 
 ## Deneme alanı
 
-Sitenin sonuna `?dev` eklenince (ya da yönetici **Oyuncular > Deneme alanı** deyince) aynı sitenin ayrı bir kopyası açılır. Altı hazır oyuncusu vardır ve üstteki düğmeyle aralarında geçilir, böylece bir oyun tek telefonla denenebilir. Kayıtları veritabanında `dev` altındadır; gerçek oyunculara, oyunlara ve puanlara karışmaz. Yalnızca gerçek sitede oyuncu olan telefonlar girebilir. Alanın kendi "sıfırla" düğmesi vardır.
+Aynı sitenin, kayıtları Firebase yerine tarayıcıda duran kopyasıdır. Kurulum ve link istemez, gerçek siteye karışmaz. Altı hazır oyuncusu vardır ve üstteki düğmeyle aralarında geçilir, böylece bir oyun tek başına denenebilir. Telefonlar arasında paylaşılmaz.
+
+`src/config.ts` içindeki `openForTrials` **true** iken site doğrudan deneme alanını açar; gerçek siteye `?canli` ile ya da kişisel linkle girilir. **false** iken gerçek site açılır, deneme alanına `?dev` ile girilir. **Yılbaşından önce false yapılmalı.**
 
 ## Veritabanını sıfırlamak
 

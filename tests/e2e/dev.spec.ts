@@ -13,7 +13,6 @@ test('deneme alanında tek kişi herkesin yerine oynar, gerçek siteye bir şey 
 
   await p.getByRole('button', { name: 'Sahtekâr' }).click();
   await p.getByRole('button', { name: '6 kişiyle başlat' }).click();
-  await expect.poll(() => db.get('dev/active')).toBeTruthy();
   // Tek sekmede altı kişinin kartına bakılır, sonra altı ipucu yazılır. Sıra bizde değilse "ol" düğmesi çıkar.
   const jump = p.getByRole('button', { name: / ol$/ });
   const inTurn = async (target: Locator, play: () => Promise<void>) => {
@@ -58,8 +57,7 @@ test('deneme alanında tek kişi herkesin yerine oynar, gerçek siteye bir şey 
   await p.getByRole('button', { name: 'Emin misin?' }).click();
   await expect(bar).toHaveText('Deneme: Can');
   await expect(p.getByText('Oyunlar', { exact: true })).toBeVisible();
-  expect(await db.get('dev/games')).toBeNull();
-  expect(Object.keys(await db.get('dev/players'))).toHaveLength(6);
+  expect(await p.locator('.garland li').count()).toBe(6);
   expect(await real()).toBe(before);
 
   await bar.click();
@@ -68,12 +66,30 @@ test('deneme alanında tek kişi herkesin yerine oynar, gerçek siteye bir şey 
   await expect(bar).toHaveCount(0);
 });
 
-test('linki olmayan telefon deneme alanına giremez', async ({ browser, ns }) => {
-  const { db } = await sixPhones(browser, ns);
-  const stranger = await Phone.make(browser, db, 'x', '', '');
-  await stranger.open('/?dev');
-  await expect(stranger.page.getByText('Önce siteye gir')).toBeVisible();
-  expect(await db.get('dev')).toBeNull();
+test('site denemeye açıkken kurulum ve link sorulmaz, kişisel link yine gerçek siteyi açar', async ({ browser, ns }) => {
+  const { db, phones } = await sixPhones(browser, ns);
+  const link = phones[1]!.link;
+  const p = await Phone.make(browser, db, 'x', '', '');
+  await p.ctx.addInitScript(() => { if (location.protocol === 'http:') localStorage.setItem('gn.open', '1'); });
+  // Deneme alanı veritabanına hiç bağlanmaz.
+  let calls = 0;
+  p.page.on('request', (r) => { if (/:9000|:9099/.test(r.url())) calls++; });
+  await p.open();
+  const bar = p.page.getByRole('button', { name: /^Deneme alanı, şu an/ });
+  await expect(bar).toHaveText('Deneme: Can');
+  await expect(p.page.getByRole('button', { name: 'Sahtekâr' })).toBeEnabled();
+  expect(calls).toBe(0);
+
+  await p.open(link);
+  await p.page.getByRole('button', { name: 'Evet, benim' }).click();
+  await expect(p.page.getByText('Sen', { exact: true })).toBeVisible();
+  await expect(bar).toHaveCount(0);
+  expect(p.page.url()).toContain('?canli');
+  await p.page.reload();
+  await expect(p.page.getByText('Sen', { exact: true })).toBeVisible();
+  await expect(bar).toHaveCount(0);
+  await p.open();
+  await expect(bar).toBeVisible();
 });
 
 test('veritabanı sıfırlanınca site açık ya da kapalı telefonda yeniden kurulabilir', async ({ browser, ns }) => {

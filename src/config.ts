@@ -13,3 +13,9 @@ export const firebaseConfig: FirebaseOptions | null = {
   messagingSenderId: '1027025788790',
   appId: '1:1027025788790:web:1141c9d7f4a61cb503e457',
 };
+
+/**
+ * true iken site geliştirme için açıktır: kurulum ve kişisel link sorulmadan deneme alanı açılır.
+ * Gerçek site `?canli` ile ya da kişisel linkle yine çalışır. Yılbaşından önce false yapılmalı.
+ */
+export const openForTrials = true;

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
 import { inGame } from '../core/engine';
 import { connected, tick, visible } from '../net/connection';
-import { configured, dev } from '../net/firebase';
+import { configured } from '../net/firebase';
 import { live, loadError, watchGame } from '../net/game';
 import { status } from '../net/identity';
+import { dev } from '../net/mode';
 import { active, isAdmin, loaded, me, openStore } from '../net/store';
 import { DevBar } from './DevBar';
 import { Hello, NotReady } from './Hello';

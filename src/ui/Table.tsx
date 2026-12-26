@@ -1,3 +1,4 @@
+import { liveHome } from '../net/mode';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { inGame, stepKey } from '../core/engine';
 import { score } from '../core/scores';
@@ -92,7 +93,7 @@ function useAbsent(): Pid[] {
 }
 
 const Nudge = ({ pids }: { pids: Pid[] }) => {
-  const text = `${names(pids)}, sıra sende! GameNight'ı aç: ${location.origin}${location.pathname}`;
+  const text = `${names(pids)}, sıra sende! GameNight'ı aç: ${location.origin}${liveHome}`;
   return <a class="btn gold" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(text)}`}><Icon name="chat" />WhatsApp'tan haber ver</a>;
 };
 

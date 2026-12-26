@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { Pid, Player } from '../core/types';
-import { dev } from '../net/firebase';
 import { linkFor } from '../net/identity';
+import { dev } from '../net/mode';
 import { addPlayer, admins, editPlayer, here, keyOf, me, nameOf, order, players, removePlayer, renewKey } from '../net/store';
 import { Avatar, Ornament, balls, looks } from './Avatar';
 import { Icon } from './icons';
@@ -91,11 +91,13 @@ function Person({ pid, onClose }: { pid: Pid; onClose(): void }) {
       )}
       {mode === 'menu' && (
         <div>
-          <button class="act" onClick={() => attempt(async () => share(pid, await keyOf(pid)))}><Icon name="chat" size={26} /><span><b>Kişisel linkini gönder</b><small>WhatsApp veya başka bir uygulamayla</small></span></button>
-          <button class="act" onClick={() => attempt(async () => copy(linkFor(pid, await keyOf(pid))))}><Icon name="copy" size={26} /><span><b>Linki kopyala</b></span></button>
+          {!dev && <>
+            <button class="act" onClick={() => attempt(async () => share(pid, await keyOf(pid)))}><Icon name="chat" size={26} /><span><b>Kişisel linkini gönder</b><small>WhatsApp veya başka bir uygulamayla</small></span></button>
+            <button class="act" onClick={() => attempt(async () => copy(linkFor(pid, await keyOf(pid))))}><Icon name="copy" size={26} /><span><b>Linki kopyala</b></span></button>
+          </>}
           <button class="act" onClick={() => setMode('edit')}><Icon name="people" size={26} /><span><b>Adını veya avatarını değiştir</b></span></button>
           {pid !== me.value && <>
-            <button class="act" onClick={() => setMode('renew')}><Icon name="restart" size={26} /><span><b>Linki yenile</b><small>Link başkasının eline geçtiyse</small></span></button>
+            {!dev && <button class="act" onClick={() => setMode('renew')}><Icon name="restart" size={26} /><span><b>Linki yenile</b><small>Link başkasının eline geçtiyse</small></span></button>}
             <button class="act" onClick={() => setMode('remove')}><Icon name="close" size={26} /><span><b>Kişiyi sil</b></span></button>
           </>}
         </div>
@@ -109,7 +111,7 @@ export function People() {
   const full = order.value.length >= MAX_PLAYERS;
   return (
     <main class="wrap narrow main">
-      <div class="stack" style={{ gap: '6px' }}><h1>Oyuncular</h1><p class="soft">Birine dokunup kişisel linkini gönder.</p></div>
+      <div class="stack" style={{ gap: '6px' }}><h1>Oyuncular</h1><p class="soft">{dev ? 'Deneme oyuncuları, linkleri yoktur.' : 'Birine dokunup kişisel linkini gönder.'}</p></div>
       <ul class="list">
         {order.value.map((pid) => (
           <li key={pid} style={{ padding: 0 }}>

@@ -1,9 +1,10 @@
 import { signal } from '@preact/signals';
 import { onAuthStateChanged, signInAnonymously } from 'firebase/auth';
-import { get, onValue, remove, set, update } from 'firebase/database';
 import { randomId } from '../core/ids';
 import type { Pid, Player } from '../core/types';
-import { auth, dev, home, localKey, node } from './firebase';
+import { get, onValue, remove, set, update } from './db';
+import { auth } from './firebase';
+import { dev, liveHome, localKey } from './mode';
 
 interface Identity { pid: Pid; key: string }
 
@@ -12,7 +13,6 @@ export type Status =
   | { at: 'setup' }                                 // site boş: ilk yönetici oluşturulacak
   | { at: 'nolink' }                                // bu telefon kimseye bağlı değil
   | { at: 'badlink' }                               // link yenilenmiş ya da kişi silinmiş
-  | { at: 'nodev' }                                 // deneme alanına girmek için önce gerçek siteye girilmeli
   | { at: 'confirm'; pid: Pid; player: Player }     // "Merhaba Can, sen misin?"
   | { at: 'in'; pid: Pid };
 
@@ -31,13 +31,13 @@ const parse = (text: string | null): Identity | null => {
 const stored = () => parse(localStorage.getItem(STORE));
 
 /** Kişisel linkin # sonrası sunuculara gönderilmez. */
-export const linkFor = (pid: Pid, key: string) => `${location.origin}${home}#/k/${pid}/${key}`;
+export const linkFor = (pid: Pid, key: string) => `${location.origin}${liveHome}#/k/${pid}/${key}`;
 
 function takeLink(): Identity | null {
   const m = /^#\/k\/([a-z0-9]+)\/([a-z0-9]+)$/.exec(location.hash);
   if (!m) return null;
   // Anahtar adres çubuğunda kalmasın: sayfayı paylaşan kişi kimliğini paylaşmış olmasın.
-  history.replaceState(null, '', `${home}#/`);
+  history.replaceState(null, '', `${liveHome}#/`);
   dispatchEvent(new HashChangeEvent('hashchange')); // replaceState bunu kendisi haber vermez
   return { pid: m[1]!, key: m[2]! };
 }
@@ -47,7 +47,7 @@ const isDenied = (e: unknown) => /permission.?denied/i.test(String((e as Error)?
 /** Bu telefonu kişiye bağlar. Anahtar yanlışsa kurallar reddeder. */
 async function bind(id: Identity): Promise<boolean> {
   try {
-    await set(node(`sessions/${uid}`), id);
+    await set(`sessions/${uid}`, id);
     return true;
   } catch (e) {
     if (isDenied(e)) return false;
@@ -61,7 +61,7 @@ function enter(id: Identity) {
   status.value = { at: 'in', pid: id.pid };
   // Kişi silinirse hemen, linki yenilenirse bir sonraki bağlantıda bu telefon da düşer.
   stopWatch?.();
-  stopWatch = onValue(node(`players/${id.pid}`), (s) => { if (!s.exists()) kickOut(); }, () => kickOut());
+  stopWatch = onValue(`players/${id.pid}`, (s) => { if (!s.exists()) kickOut(); }, () => kickOut());
 }
 
 function kickOut() {
@@ -76,7 +76,7 @@ function kickOut() {
   });
 }
 
-const isSetUp = async () => (await get(node('setup'))).val() === true;
+const isSetUp = async () => (await get('setup')).val() === true;
 
 async function resolve() {
   if (dev) return resolveDev();
@@ -88,7 +88,7 @@ async function resolve() {
       status.value = { at: 'badlink' };
       return;
     }
-    const player = (await get(node(`players/${link.pid}`))).val() as Player | null;
+    const player = (await get(`players/${link.pid}`)).val() as Player | null;
     if (!player) { status.value = { at: 'badlink' }; return; }
     pending = link;
     status.value = { at: 'confirm', pid: link.pid, player };
@@ -113,18 +113,10 @@ const testLooks = ['b1', 'a1', 'b2', 'a2', 'b3', 'a3'];
 const testBalls = ['#2F8F6E', '#D8344A', '#8A5AA6', '#F0953A', '#E7D3A6', '#79BBD0'];
 
 async function resolveDev() {
-  const link = takeLink();
-  try {
-    if (!await isSetUp()) await seedDev();
-  } catch (e) {
-    if (!isDenied(e)) throw e;
-    // Başka bir telefon aynı anda kurduysa sorun yok; okunamıyorsa bu telefon gerçek sitede oyuncu değildir.
-    const ready = await isSetUp().catch((err) => { if (isDenied(err)) return false; throw err; });
-    if (!ready) { status.value = { at: 'nodev' }; return; }
-  }
-  const keys = (await get(node('keys'))).val() as Record<Pid, string>;
-  const pid = [link?.pid, stored()?.pid, ...Object.keys(keys)].find((p) => p && keys[p])!;
-  await playAs(pid);
+  if (!await isSetUp()) await seedDev();
+  const keys = (await get('keys')).val() as Record<Pid, string>;
+  const mine = stored()?.pid;
+  await playAs(mine && keys[mine] ? mine : Object.keys(keys)[0]!);
 }
 
 async function seedDev() {
@@ -133,10 +125,8 @@ async function seedDev() {
     pid: randomId(8), key: randomId(26), player: { name, avatar: testLooks[i]!, ball: testBalls[i]!, createdAt: at + i },
   }));
   const first = { pid: people[0]!.pid, key: people[0]!.key };
-  await update(node(), {
-    ...Object.fromEntries(people.flatMap((p) => [[`players/${p.pid}`, p.player], [`keys/${p.pid}`, p.key]])),
-    [`admins/${first.pid}`]: true,
-    [`sessions/${uid}`]: first,
+  await update('', {
+    ...Object.fromEntries(people.flatMap((p) => [[`players/${p.pid}`, p.player], [`keys/${p.pid}`, p.key], [`admins/${p.pid}`, true]])),
     setup: true,
   });
   localStorage.setItem(STORE, JSON.stringify(first));
@@ -144,13 +134,12 @@ async function seedDev() {
 
 /** Deneme alanında başka bir oyuncunun yerine geçer. */
 export async function playAs(pid: Pid) {
-  const id = { pid, key: (await get(node(`keys/${pid}`))).val() as string };
-  if (!await bind(id)) throw new Error('Bu oyuncuya geçilemedi.');
+  const id = { pid, key: (await get(`keys/${pid}`)).val() as string };
   enter(id);
 }
 
 /** Deneme alanını siler; oyuncu kaydı silinince kickOut onu yeniden kurar. */
-export const resetDev = () => remove(node());
+export const resetDev = () => remove('');
 
 export async function confirmMe() {
   if (!pending) return;
@@ -162,13 +151,13 @@ export async function rejectMe() {
   pending = null;
   const mine = stored();
   if (mine && await bind(mine)) return enter(mine);
-  await remove(node(`sessions/${uid}`));
+  await remove(`sessions/${uid}`);
   status.value = { at: 'nolink' };
 }
 
 export async function createFirstAdmin(player: Player) {
   const id = { pid: randomId(8), key: randomId(26) };
-  await update(node(), {
+  await update('', {
     [`players/${id.pid}`]: player,
     [`keys/${id.pid}`]: id.key,
     [`admins/${id.pid}`]: true,
@@ -188,6 +177,12 @@ async function retry(task: () => Promise<void>) {
 }
 
 export function startIdentity() {
+  if (dev) {
+    void retry(resolve);
+    // Kişisel link hep gerçek siteyi açar.
+    window.addEventListener('hashchange', () => { if (location.hash.startsWith('#/k/')) location.reload(); });
+    return;
+  }
   onAuthStateChanged(auth, (user) => {
     if (!user) { void retry(async () => { await signInAnonymously(auth); }); return; }
     if (user.uid === uid) return;
