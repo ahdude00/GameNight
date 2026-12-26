@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import type { Pid } from '../core/types';
 import { awaited } from '../net/game';
 import { playAs, resetDev } from '../net/identity';
+import { liveHome } from '../net/mode';
 import { loaded, me, nameOf, order } from '../net/store';
 import { Avatar } from './Avatar';
 import { Icon } from './icons';
@@ -26,7 +27,7 @@ export function DevBar() {
         {next && <button class="cut" disabled={busy} onClick={() => become(next)}>{nameOf(next)} ol</button>}
       </div>
       {open && (
-        <Sheet title="Deneme alanı" sub="Buradaki oyunlar ve puanlar gerçek siteye karışmaz." onClose={close}>
+        <Sheet title="Deneme alanı" sub="Her şey bu tarayıcıda kalır, gerçek siteye karışmaz." onClose={close}>
           {order.value.map((pid) => (
             <button class="act" key={pid} disabled={busy || pid === me.value} onClick={() => become(pid)}>
               <Avatar pid={pid} size={40} />
@@ -35,7 +36,7 @@ export function DevBar() {
           ))}
           <button class="act" disabled={busy} onClick={() => (sure ? run(resetDev) : setSure(true))}><Icon name="restart" size={26} />
             <span><b>{sure ? 'Emin misin? Sıfırlamak için yeniden dokun' : 'Deneme alanını sıfırla'}</b><small>Deneme puanları ve oyunları silinir, altı oyuncu yeniden kurulur</small></span></button>
-          <a class="act" href={location.pathname}><Icon name="leave" size={26} /><span><b>Gerçek siteye dön</b></span></a>
+          <a class="act" href={liveHome}><Icon name="leave" size={26} /><span><b>Gerçek siteye dön</b></span></a>
         </Sheet>
       )}
     </>

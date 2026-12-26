@@ -1,8 +1,9 @@
 import { computed, signal } from '@preact/signals';
 import { goOffline, goOnline, onValue, ref } from 'firebase/database';
 import { db } from './firebase';
+import { dev } from './mode';
 
-export const connected = signal(false);
+export const connected = signal(dev);
 export const visible = signal(document.visibilityState === 'visible');
 /** Cihaz saatleri farklı olabilir; ortak saat Firebase'inkidir. */
 const offset = signal(0);
@@ -21,6 +22,7 @@ let waitingSince = 0;
 let retried = false;
 
 function reconnect() {
+  if (dev) return;
   goOffline(db);
   goOnline(db);
 }
@@ -74,8 +76,8 @@ function watchdog() {
 
 export function startConnection() {
   waitingSince = Date.now();
-  onValue(ref(db, '.info/connected'), (s) => { connected.value = s.val() === true; });
-  onValue(ref(db, '.info/serverTimeOffset'), (s) => { offset.value = Number(s.val() ?? 0); });
+  if (!dev) onValue(ref(db, '.info/connected'), (s) => { connected.value = s.val() === true; });
+  if (!dev) onValue(ref(db, '.info/serverTimeOffset'), (s) => { offset.value = Number(s.val() ?? 0); });
   document.addEventListener('visibilitychange', () => setVisible(document.visibilityState === 'visible'));
   window.addEventListener('pageshow', (e) => {
     if (e.persisted) { reconnect(); setVisible(true); }

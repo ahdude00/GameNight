@@ -110,39 +110,3 @@ describe('kurulu site', () => {
     await assertFails(set(ref(as('uEda'), 'results/g1'), { game: 'x', at: 1, points: { eda: 10 }, place: { eda: 1 } }));
   });
 });
-
-describe('deneme alanı', () => {
-  const first = {
-    'dev/players/t1': player, 'dev/players/t2': player, 'dev/keys/t1': K('t1'), 'dev/keys/t2': K('t2'), 'dev/admins/t1': true,
-    'dev/sessions/uAli': { pid: 't1', key: K('t1') }, 'dev/setup': true,
-  };
-  beforeEach(() => seed(base));
-
-  it('yalnızca gerçek oyuncular girer ve kurar', async () => {
-    for (const who of [as('yabanci'), nobody()]) {
-      await assertFails(get(ref(who, 'dev/setup')));
-      await assertFails(update(ref(who), first));
-      await assertFails(remove(ref(who, 'dev')));
-    }
-    await assertSucceeds(update(ref(as('uAli')), first));
-    await assertFails(get(ref(as('yabanci'), 'dev/keys')));
-    await assertFails(get(ref(as('uEda'), 'dev/players')));
-  });
-  it('oyuncular arasında geçilir ve alanın tamamı silinir', async () => {
-    const ali = as('uAli');
-    await assertSucceeds(update(ref(ali), first));
-    await assertSucceeds(get(ref(ali, 'dev/keys')));
-    await assertSucceeds(set(ref(ali, 'dev/active'), 'g9'));
-    await assertSucceeds(set(ref(ali, 'dev/sessions/uAli'), { pid: 't2', key: K('t2') }));
-    await assertFails(set(ref(ali, 'dev/active'), 'g8'));
-    await assertFails(set(ref(ali, 'dev'), { active: 'x' }));
-    await assertSucceeds(remove(ref(ali, 'dev')));
-  });
-  it('deneme yöneticisi gerçek siteye dokunamaz', async () => {
-    const ali = as('uAli');
-    await assertSucceeds(update(ref(ali), first));
-    for (const path of ['active', 'admins/ali', 'players/ali/name', 'results/g2', 'keys/ali']) await assertFails(set(ref(ali, path), 'x'.repeat(20)));
-    await assertFails(get(ref(ali, 'keys')));
-    await assertFails(remove(ref(ali)));
-  });
-});

@@ -26,7 +26,6 @@ export function Hello() {
   switch (s.at) {
     case 'loading': return <Plain title="Bağlanıyor" lit />;
     case 'nolink': return <Plain title="Sana özel linki aç"><p>GameNight'a kişisel linkinle girilir. Linkin yoksa yöneticiden iste.</p></Plain>;
-    case 'nodev': return <Plain title="Önce siteye gir"><p>Deneme alanı yalnızca oyunculara açık. Kişisel linkinle siteye girip yeniden dene.</p><a class="btn gold" href={location.pathname}>Siteye git</a></Plain>;
     case 'badlink': return <Plain title="Bu link artık geçerli değil"><p>Yöneticiden yeni linkini iste. Puanların duruyor.</p></Plain>;
     case 'confirm': return (
       <div class="hello">

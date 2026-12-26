@@ -1,12 +1,12 @@
 import { computed, effect, signal } from '@preact/signals';
-import { get, onValue, serverTimestamp, set, update } from 'firebase/database';
+import { get, onValue, serverTimestamp, set, update } from './db';
 import { apply, start, stepKey, undo, waiting, type Envelope, type Op } from '../core/engine';
 import { randomId } from '../core/ids';
 import { score } from '../core/scores';
 import { StaleError, type GameMeta, type GameModule, type Pid } from '../core/types';
 import { findGame } from '../games';
 import { connected, now, serverNow, visible } from './connection';
-import { localKey, node } from './firebase';
+import { localKey } from './mode';
 import { active, me } from './store';
 
 interface Clock { step: string; left: number; running: boolean; at: number }
@@ -29,7 +29,7 @@ const isDenied = (e: unknown) => /permission.?denied/i.test(String((e as Error)?
 
 /** Yeni kaydı, öncekinin geçmişini ve (bittiyse) sonucu tek seferde yazar: ya hepsi ya hiçbiri. */
 function write(gid: string, meta: GameMeta, old: Stored, next: Envelope) {
-  return update(node(), {
+  return update('', {
     [`games/${gid}/state`]: { rev: old.rev + 1, data: JSON.stringify(next), at: serverTimestamp() },
     [`games/${gid}/history/${old.rev}`]: JSON.stringify(old.env),
     [`results/${gid}`]: next.ranking ? { game: meta.game, at: serverTimestamp(), ...score(next.ranking) } : null,
@@ -40,7 +40,7 @@ function write(gid: string, meta: GameMeta, old: Stored, next: Envelope) {
 async function latest(gid: string): Promise<Stored | null> {
   for (;;) {
     try {
-      return read((await get(node(`games/${gid}/state`))).val());
+      return read((await get(`games/${gid}/state`)).val());
     } catch {
       await pause(500);
     }
@@ -98,7 +98,7 @@ export function undoLast(seenRev: number) {
   const gid = live.value!.gid;
   return commit(async (cur, id) => {
     if (cur.rev !== seenRev || cur.env.undoTo === null) throw new StaleError('Oyun ilerledi');
-    const old = (await get(node(`games/${gid}/history/${cur.env.undoTo}`))).val();
+    const old = (await get(`games/${gid}/history/${cur.env.undoTo}`)).val();
     if (!old) throw new Error('Geri alınacak hamle bulunamadı.');
     return undo(cur.env, JSON.parse(old), id);
   });
@@ -110,7 +110,7 @@ export async function startGame(gameId: string, pids: Pid[], option?: string) {
   const meta: GameMeta = {
     game: gameId, createdAt: now(), players: Object.fromEntries(pids.map((p) => [p, true as const])),
   };
-  await update(node(), {
+  await update('', {
     [`games/${gid}/meta`]: meta,
     [`games/${gid}/state`]: { rev: 1, data: JSON.stringify(start(module.rules, pids, option)), at: serverTimestamp() },
     active: gid,
@@ -118,7 +118,7 @@ export async function startGame(gameId: string, pids: Pid[], option?: string) {
 }
 
 /** Oyunu masadan kaldırır. Bitmiş oyunun puanı kalır, yarım kalan oyun puan vermez. */
-export const closeGame = () => set(node('active'), null);
+export const closeGame = () => set('active', null);
 
 // ---- Süre: yalnızca hamlesi beklenen kişinin kendi telefonu, ekran açık ve bağlıyken işletir ----
 
@@ -147,7 +147,7 @@ function runClock() {
   let wasRunning = false;
   const send = (g: Live, running: boolean) => {
     sentAt = Date.now();
-    void set(node(`games/${g.gid}/clocks/${me.value}`), { step, left, running, at: serverTimestamp() }).catch(() => {});
+    void set(`games/${g.gid}/clocks/${me.value}`, { step, left, running, at: serverTimestamp() }).catch(() => {});
   };
   const beat = () => {
     const g = live.value;
@@ -236,17 +236,17 @@ function open(gid: string): () => void {
   void (async () => {
     for (let wait = 500; !stopped; wait = Math.min(wait * 2, 8000)) {
       try {
-        const meta = (await get(node(`games/${gid}/meta`))).val() as GameMeta | null;
+        const meta = (await get(`games/${gid}/meta`)).val() as GameMeta | null;
         const card = meta && findGame(meta.game);
         // Eski sürüm açık kalmış olabilir: oyunu tanımıyorsa yenilemesi söylenir.
         if (!meta || !card) { loadError.value = true; return; }
         const module = await card.load();
         if (stopped) return;
-        const offState = onValue(node(`games/${gid}/state`), (s) => {
+        const offState = onValue(`games/${gid}/state`, (s) => {
           const stored = read(s.val());
           if (stored) live.value = { gid, meta, module, at: s.val().at, ...stored };
         }, () => {});
-        const offClocks = onValue(node(`games/${gid}/clocks`), (s) => { clocks.value = s.val() ?? {}; }, () => {});
+        const offClocks = onValue(`games/${gid}/clocks`, (s) => { clocks.value = s.val() ?? {}; }, () => {});
         stop = () => { offState(); offClocks(); };
         return;
       } catch (e) {

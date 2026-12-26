@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { localKey } from '../net/firebase';
+import { localKey } from '../net/mode';
 import { me } from '../net/store';
 
 /** Yarım kalan yazı veya çizim telefonda saklanır; sayfa kapansa da geri gelir. */
