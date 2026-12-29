@@ -18,4 +18,4 @@ export const firebaseConfig: FirebaseOptions | null = {
  * true iken site geliştirme için açıktır: kurulum ve kişisel link sorulmadan deneme alanı açılır.
  * Gerçek site `?canli` ile ya da kişisel linkle yine çalışır. Yılbaşından önce false yapılmalı.
  */
-export const openForTrials = true;
+export const openForTrials = false;
