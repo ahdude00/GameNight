@@ -109,7 +109,7 @@ async function resolve() {
 // ---- Deneme alanı: linksiz girilir, hazır oyuncularla kurulur, oyuncular arasında geçilir ----
 
 const testPlayers = ['Can', 'Ece', 'Mert', 'Defne', 'Emre', 'Zeynep'];
-const testLooks = ['b1', 'a1', 'b2', 'a2', 'b3', 'a3'];
+const testLooks = ['yazilim', 'avukat', 'elektrik', 'ogretmen', 'test', 'ebe'];
 const testBalls = ['#2F8F6E', '#D8344A', '#8A5AA6', '#F0953A', '#E7D3A6', '#79BBD0'];
 
 async function resolveDev() {
