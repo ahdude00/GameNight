@@ -35,7 +35,7 @@ test('deneme alanında tek kişi herkesin yerine oynar, gerçek siteye bir şey 
     await p.getByRole('button', { name: 'Kartımı gördüm' }).click();
   });
   const field = p.getByLabel(/tek kelimelik ipucu/);
-  const words = ['Sıcak', 'Tarçın', 'Fincan', 'Tatlı', 'Kış', 'Köpük'];
+  const words = ['Buharlı', 'Tarçın', 'Fincan', 'Tatlı', 'Kış', 'Köpük'];
   await inTurn(field, async () => {
     await expect(field).toHaveValue('');
     await field.fill(words.pop()!);

@@ -33,7 +33,8 @@ async function clue(night: Night, text: string) {
   await p.page.getByRole('button', { name: 'Gönder' }).click();
   await expect(night.admin.page.locator('.s-say', { hasText: text }).or(night.admin.page.locator('.s-people'))).toBeVisible();
 }
-const words = ['Sıcak', 'Tarçın', 'Fincan', 'Tatlı', 'Kış', 'Köpük'];
+// Hiçbiri oyundaki bir kelimeyle (ör. Kütüphane, Sıcak çikolata) başlamamalı: o kart çıkınca oyun ipucunu reddeder.
+const words = ['Buharlı', 'Tarçın', 'Fincan', 'Tatlı', 'Kış', 'Köpük'];
 const clues = async (night: Night, list = words) => { for (const w of list) await clue(night, w); await everyone(night, 'oy'); };
 async function vote(night: Night) {
   const s = await state(night);
@@ -139,7 +140,7 @@ test('sahtekâr ekranları her boyuta sığar', async ({ browser, ns }) => {
   await check(admin.page, 'kart');
   await lookAll(night);
   // En uzun ipuçları bile taşmamalı.
-  const long = ['Afyonkarahisarlıyı', 'Muvaffakiyetsizlik', 'Çekoslovakyalıları', 'Kütüphaneciliktir', 'Kış'];
+  const long = ['Afyonkarahisarlıyı', 'Muvaffakiyetsizlik', 'Çekoslovakyalıları', 'Karşılaştırmacılar', 'Kış'];
   for (const w of long) await clue(night, w);
   const s = await state(night);
   await check(by(night, s.order[5]!).page, 'ipucu');
