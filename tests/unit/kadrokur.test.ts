@@ -135,6 +135,18 @@ describe('kadro kur', () => {
     expect(send(env).game.phase).toBe('oy');
   });
 
+  it('sonuç ekranındayken çıkanın kartı ekranda kalır', () => {
+    let env = send(next(build()));
+    env = all(env, (p) => ({ vote: p === 'b' ? 'a' : 'b' }));
+    const card = env.game.sent.b;
+    env = go(env, { type: 'leave', pid: 'b' });
+    expect(env.game.phase).toBe('sonuc');
+    expect(env.game.show).toContain('b');
+    expect(env.game.sent.b).toEqual(card);
+    env = next(env);
+    expect(env.game).toMatchObject({ phase: 'gorev', sent: {}, show: [] });
+  });
+
   it('rastgele gecede oyun hiç kilitlenmez', () => {
     for (let seed = 0; seed < Number(process.env.NIGHTS ?? 150); seed++) {
       const rnd = random(seed);
@@ -149,6 +161,8 @@ describe('kadro kur', () => {
         expect(Object.values(s.money).every((m) => m >= 0)).toBe(true);
         if (['zarf', 'kadro', 'sonuc', 'sezon'].includes(s.phase)) expect(s.ready.length).toBeLessThan(enough(s));
         if (s.phase === 'gorev') for (const p of s.players) expect(free(s, p).length).toBeGreaterThan(0);
+        // Oylama ve sonuç ekranları, gösterilen herkesin yolladığı kartı çizer.
+        if (s.show.some((p) => !s.sent[p])) expect(s.phase).toBe('sezon');
         const roll = rnd();
         const pid = pick(wait);
         if (roll < 0.05 && inGame(env).length > 2) env = go(env, { type: 'leave', pid: pick(inGame(env)) });

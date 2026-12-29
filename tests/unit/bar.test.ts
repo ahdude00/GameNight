@@ -100,6 +100,16 @@ describe('yalancının barı', () => {
     expect(env.game.hands.a).toHaveLength(5);
   });
 
+  it('son atan kartı kalan tek kişiyse kendine itiraz etmez, el yenilenir', () => {
+    let env = begin(['a', 'b', 'c']);
+    env.game.hands.c = [];
+    env = act(env, 'a', { play: [2] });
+    expect(env.game.turn).toBe('b');
+    env = go(env, { type: 'leave', pid: 'b' });
+    expect(env.game).toMatchObject({ phase: 'oyun', deal: 2, turn: 'a', last: null, score: {} });
+    expect(env.game.hands.a).toHaveLength(5);
+  });
+
   it('bitirince çok puan, eşitlikte az shot öndedir', () => {
     const env = begin(['a', 'b', 'c', 'd']);
     expect(rules.finish!(env.game)).toBeNull();
@@ -122,6 +132,7 @@ describe('yalancının barı', () => {
         check([...s.players].sort().join() === [...inGame(env)].sort().join(), 'oyuncular tutmuyor');
         if (s.phase === 'oyun') {
           check(s.hands[pid!]?.length, 'sıradakinin kartı yok');
+          check(s.last?.pid !== pid, 'kendi kartına itiraz edecek');
           check(s.last || s.players.filter((p) => s.hands[p]?.length).length > 1, 'yapılacak hamle yok');
         } else check(closed(s, pid!).length + s.trays[pid!]!.open.length === s.cups, 'bardak sayısı tutmuyor');
         check(Object.values(s.hands).every((h) => h.every((c) => 'KQAJ'.includes(c))), 'bozuk kart');

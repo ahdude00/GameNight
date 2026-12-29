@@ -188,9 +188,9 @@ export const rules: GameRules<State, Action> = {
     }
     if (s.last?.pid === pid) s.last = null;
     if (s.turn === pid) s.turn = heir;
-    // İtiraz edilecek kart da rakip de kalmadıysa el yenilenir.
+    // Kartı kalan tek kişinin itiraz edeceği başka biri yoksa el yenilenir; kimse kendine itiraz edemez.
     const left = holding(s);
-    return !left.length || (left.length === 1 && !s.last) ? dealHand(s, s.turn) : s;
+    return !left.length || (left.length === 1 && (!s.last || s.last.pid === left[0])) ? dealHand(s, s.turn) : s;
   },
 
   join(old, pid) {

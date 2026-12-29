@@ -128,13 +128,19 @@ test('altı kişi aynı anda basar, hiçbir hamle kaybolmaz; geri alınca puan d
   expect(results).toHaveLength(1);
   expect(results[0].points[night.phones[5]!.pid]).toBe(10);
 
+  // Ana sayfaya geçmiş olan da bitiş geri alınınca masaya döner, yeniden bitince sonucu görür.
+  const left = night.phones[1]!;
+  await left.page.getByRole('button', { name: 'Ana sayfa' }).click();
+  await expect(left.page.getByRole('link', { name: 'Sıralama' })).toBeVisible();
   await manage(night.admin, 'Son hamleyi geri al');
   await expect(night.admin.page.getByTestId('phase')).toHaveText('all');
+  await expect(left.page.getByTestId('phase')).toHaveText('all');
   // Ekran hamleyi hemen gösterir, sunucuya yazılması bir an sonra olur.
   await expect.poll(() => night.db.get('results')).toBeNull();
   const last = night.phones.find((p) => p.pid === env.last.pid)!;
   await press(last).click();
   await expect(night.admin.page.getByRole('heading', { name: 'Oyun bitti' })).toBeVisible();
+  await expect(left.page.getByRole('heading', { name: 'Oyun bitti' })).toBeVisible();
   await night.admin.page.getByRole('button', { name: 'Ana sayfa' }).click();
   await night.phones[1]!.page.getByRole('link', { name: 'Sıralama' }).click();
   await expect(night.phones[1]!.page.getByText('1. Zeynep')).toBeVisible();
