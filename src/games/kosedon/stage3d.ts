@@ -1,13 +1,14 @@
 import {
-  ACESFilmicToneMapping, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight,
-  Euler, Fog, Group, HemisphereLight, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PCFShadowMap, PerspectiveCamera,
-  Plane, PointLight, Points, PointsMaterial, Quaternion, Raycaster, SRGBColorSpace, Scene as Space, ShaderMaterial, SphereGeometry, Sprite,
-  SpriteMaterial, Vector2, Vector3, WebGLRenderer, type Material, type Texture,
+  AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, DirectionalLight, Euler, Float32BufferAttribute, Fog, Group,
+  HemisphereLight, InstancedMesh, LatheGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, Object3D, PCFShadowMap,
+  PerspectiveCamera, Plane, PlaneGeometry, PointLight, Points, PointsMaterial, Quaternion, Raycaster, Scene as Space, ShaderMaterial,
+  SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, Vector2, Vector3, WebGLRenderer, type Material, type Texture,
 } from 'three';
 import type { Pid } from '../../core/types';
 import { HOTEL, N, TILES } from './board';
 import { Bag } from './models';
 import type { Scene } from './playback';
+import { canvasOf, land, night, ripples, softDot, surroundings, textureOf, wood } from './surfaces';
 import { FRAMES, RAIL, TOP, besideCorner, picture, spot, world, type Kind } from './world';
 
 export interface Seat { pid: Pid; ball: string; /** Yüzün SVG metni. */ face: string }
@@ -23,8 +24,6 @@ export interface Stage {
 const PI = Math.PI;
 const ease = (k: number) => (k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2);
 const near = (to: number, from: number) => { let d = (to - from) % (2 * PI); if (d > PI) d -= 2 * PI; if (d < -PI) d += 2 * PI; return from + d; };
-const canvasOf = (size: number) => { const c = Object.assign(document.createElement('canvas'), { width: size, height: size }); return [c, c.getContext('2d')!] as const; };
-const textureOf = (c: HTMLCanvasElement) => { const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; return t; };
 
 const SPOTS = [[], [5], [1, 9], [1, 5, 9], [1, 3, 7, 9], [1, 3, 5, 7, 9], [1, 4, 7, 3, 6, 9]];
 /** Bu dönüşle o sayı üste gelir. */
@@ -48,15 +47,18 @@ function die(): Mesh {
     x.fillStyle = '#FBFBF6'; x.fillRect(0, 0, 128, 128);
     x.fillStyle = '#C21F30';
     for (const s of SPOTS[n]!) { x.beginPath(); x.arc(32 + ((s - 1) % 3) * 32, 32 + Math.floor((s - 1) / 3) * 32, n === 1 ? 17 : 12.5, 0, 7); x.fill(); }
-    return new MeshStandardMaterial({ map: textureOf(c), roughness: 0.35 });
+    return new MeshStandardMaterial({ map: textureOf(c), roughness: 0.16 });
   }));
 }
 
 /**
  * Telefonun gücüne göre kalite. Kareler gecikirse bir basamak iner ve o telefonda öyle kalır:
- * 0 tam, 1 düşük çözünürlük, 2 gölgesiz, 3 yalnızca oyun oynarken çizer (kar ve tren durur, dokunma beklemez).
+ * 0 en keskin, 1 keskin, 2 düşük çözünürlük, 3 gölgesiz, 4 yalnızca oyun oynarken çizer (kar ve tren durur, dokunma beklemez).
  */
 let level = 0;
+const LAST = 4;
+/** Kareler ortalama bu kadar ms'yi aşarsa basamak iner. En keskin hâl yalnızca akıcıysa kalır. */
+const SLOW = [30, 70, 70, 70];
 const SAMPLE = 10;
 
 interface Hop { from: Vector3; to: Vector3; at: number; ms: number; high: number }
@@ -67,27 +69,31 @@ export async function openStage(box: HTMLElement, kind: Kind, seats: Seat[], tap
   const frames = FRAMES[kind];
   const top = TOP[kind];
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const { solid, glow, tops, tiles } = await world(kind);
+  const made = await world(kind);
   const faces = await Promise.all(seats.map((s) => picture(s.face)));
 
   const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = inGlobe ? 1.25 : 1.05;
+  renderer.toneMapping = NeutralToneMapping;
+  renderer.toneMappingExposure = inGlobe ? 1.1 : 1;
   const canvas = renderer.domElement;
   box.append(canvas);
 
   const space = new Space();
   const camera = new PerspectiveCamera(34, 1, 0.1, 120);
   space.add(camera);
-  const sky = inGlobe ? '#0B1D33' : '#C6A882';
-  space.background = new Color(sky);
+  const sky = inGlobe ? '#14305A' : '#3A2416';
+  const backdrop = inGlobe ? night() : null;
+  space.background = backdrop ?? new Color(sky);
+  const room = surroundings(renderer, kind);
+  space.environment = room;
+  space.environmentIntensity = inGlobe ? 0.75 : 0.5;
   const fog = new Fog(sky, 22, 70);
   space.fog = fog;
-  space.add(new HemisphereLight(inGlobe ? '#9FC4EE' : '#FFF6E6', inGlobe ? '#23344F' : '#A98A66', inGlobe ? 1.05 : 1.9));
-  const sun = new DirectionalLight(inGlobe ? '#CFE2FF' : '#FFE7BF', inGlobe ? 1.35 : 3.1);
+  space.add(new HemisphereLight(inGlobe ? '#C4D8F2' : '#FFF9EE', inGlobe ? '#23344F' : '#A98A66', inGlobe ? 0.7 : 0.8));
+  const sun = new DirectionalLight(inGlobe ? '#CFE2FF' : '#FFF0D8', inGlobe ? 1.5 : 2.6);
   sun.position.set(-8, 13, 7);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -96,20 +102,35 @@ export async function openStage(box: HTMLElement, kind: Kind, seats: Seat[], tap
   sun.shadow.radius = 3;
   space.add(sun);
   const setQuality = () => {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, level ? 1 : 1.75) * (level > 1 ? 0.75 : 1));
-    sun.castShadow = level < 2;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, [2.5, 1.75, 1][level] ?? 1) * (level > 2 ? 0.75 : 1));
+    sun.castShadow = level < 3;
   };
   setQuality();
-  const lamps: [number, number, number, number][] = [[0, 3.4, 2, 60], [-3.4, 2, -2.4, 34], [3.4, 2, 2.8, 34], [-3, 2, 3.4, 30], [3, 2, -3.4, 30]];
+  const lamps: [number, number, number, number][] = [[0, 3.4, 2, 38], [-3.4, 2.2, 0.8, 30], [3.4, 2.2, -0.8, 30]];
   if (inGlobe) for (const [x, y, z, power] of lamps) { const l = new PointLight('#FFB85C', power, 9); l.position.set(x, y, z); space.add(l); }
 
-  const paint = new MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
+  const paint = new MeshStandardMaterial({ vertexColors: true, roughness: 0.62 });
+  const gold = new MeshStandardMaterial({ vertexColors: true, roughness: 0.24, metalness: 0.95 });
   const put = <T extends Mesh>(m: T, shadow = true): T => { m.castShadow = m.receiveShadow = shadow; space.add(m); return m; };
-  const board = textureOf(tiles);
+  const board = textureOf(made.tiles);
   board.anisotropy = 8;
-  put(new Mesh(tops, new MeshStandardMaterial({ map: board, roughness: 0.75 }))).castShadow = false;
-  put(new Mesh(solid, paint));
-  put(new Mesh(glow, new MeshBasicMaterial({ vertexColors: true, toneMapped: !inGlobe })), false);
+  const floor = (m: Mesh) => { put(m).castShadow = false; return m; };
+  floor(new Mesh(made.tops, new MeshStandardMaterial({ map: board, roughness: 0.5 })));
+  put(new Mesh(made.solid, paint));
+  put(new Mesh(made.metal, gold));
+  put(new Mesh(made.glow, new MeshBasicMaterial({ vertexColors: true, toneMapped: !inGlobe })), false);
+  floor(new Mesh(made.wood, new MeshStandardMaterial({ map: wood(), vertexColors: true, roughness: 0.42 })));
+  if (!inGlobe) floor(new Mesh(new PlaneGeometry(8, 8).rotateX(-PI / 2).translate(0, 0.174, 0), new MeshStandardMaterial({ map: land(), roughness: 0.85 })));
+  const wave = ripples();
+  floor(new Mesh(made.water, new MeshStandardMaterial({ color: inGlobe ? '#8CC4E0' : '#1F8FBF', roughness: 0.1, normalMap: wave, normalScale: new Vector2(0.3, 0.3) })));
+  const dot = softDot();
+  if (made.halos.length) {
+    const tint = new Color();
+    const g = new BufferGeometry()
+      .setAttribute('position', new Float32BufferAttribute(made.halos.flatMap((h) => [h.x, h.y, h.z]), 3))
+      .setAttribute('color', new Float32BufferAttribute(made.halos.flatMap((h) => tint.set(h.color).toArray()), 3));
+    space.add(new Points(g, new PointsMaterial({ size: 0.75, map: dot, vertexColors: true, transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false, toneMapped: false })));
+  }
 
   // Cam: kenarda parlar, ortada görünmez.
   if (inGlobe) {
@@ -129,11 +150,7 @@ export async function openStage(box: HTMLElement, kind: Kind, seats: Seat[], tap
   let snow: Points | null = null;
   if (FLAKES) {
     for (let i = 0; i < FLAKES; i++) { const r = 8.6 * Math.sqrt(Math.random()); const a = Math.random() * 7; flake.set([Math.sin(a) * r, 0.3 + Math.random() * 11, Math.cos(a) * r], i * 3); }
-    const [c, x] = canvasOf(32);
-    const soft = x.createRadialGradient(16, 16, 2, 16, 16, 15);
-    soft.addColorStop(0, '#fff'); soft.addColorStop(1, '#fff0');
-    x.fillStyle = soft; x.fillRect(0, 0, 32, 32);
-    snow = new Points(new BufferGeometry().setAttribute('position', new BufferAttribute(flake, 3)), new PointsMaterial({ size: 0.15, map: new CanvasTexture(c), transparent: true, depthWrite: false, opacity: 0.9 }));
+    snow = new Points(new BufferGeometry().setAttribute('position', new BufferAttribute(flake, 3)), new PointsMaterial({ size: 0.17, map: dot, transparent: true, depthWrite: false, opacity: 0.9 }));
     snow.frustumCulled = false;
     space.add(snow);
   }
@@ -146,30 +163,43 @@ export async function openStage(box: HTMLElement, kind: Kind, seats: Seat[], tap
 
   // Evler, oteller ve sahip şeritleri
   const many = (g: BufferGeometry, m: Material, n: number) => { const o = put(new InstancedMesh(g, m, n)); o.frustumCulled = false; o.count = 0; return o; };
-  const hotel = new Bag().box('#C21F30', 0, 0, 0, 0.5, 0.34, 0.24).roof('#FBFDFD', 0, 0.34, 0, 0.58, 0.16, 0.28);
+  const hotel = new Bag();
+  hotel.floor = 0;
+  hotel.box('#C21F30', 0, 0, 0, 0.5, 0.34, 0.24).roof('#8E1522', 0, 0.335, 0, 0.58, 0.16, 0.28).roof('#FBFDFD', 0, 0.365, 0, 0.5, 0.138, 0.285);
   for (const x of [-0.16, 0, 0.16]) for (const y of [0.05, 0.19]) hotel.box('#FFD977', x, y, 0.122, 0.08, 0.08, 0.01);
-  const houses = many(new Bag().box('#1F8A6C', 0, 0, 0, 0.17, 0.13, 0.17).roof('#FBFDFD', 0, 0.13, 0, 0.23, 0.11, 0.2).geometry(), paint, 100);
+  const house = new Bag();
+  house.floor = 0;
+  house.box('#1F9A76', 0, 0, 0, 0.17, 0.13, 0.17).roof('#12604A', 0, 0.125, 0, 0.23, 0.11, 0.2).roof('#FBFDFD', 0, 0.15, 0, 0.19, 0.095, 0.205)
+    .box('#8E4F34', 0.05, 0.16, -0.04, 0.03, 0.09, 0.03).box('#FFE08A', -0.045, 0.05, 0.086, 0.04, 0.045, 0.004).box('#FFE08A', 0.045, 0.05, 0.086, 0.04, 0.045, 0.004);
+  const houses = many(house.geometry(), paint, 100);
   const hotels = many(hotel.geometry(), paint, 22);
   const strips = many(new BoxGeometry(1, 0.07, 0.13), new MeshStandardMaterial({ roughness: 0.4 }), N);
 
+  const [body, neck] = [new LatheGeometry([[0.001, 0.05], [0.2, 0.05], [0.2, 0.09], [0.13, 0.14], [0.09, 0.24], [0.08, 0.34], [0.001, 0.36]].map(([a, b]) => new Vector2(a, b)), 40), new LatheGeometry([[0.08, 0.32], [0.135, 0.345], [0.14, 0.36], [0.1, 0.38], [0.001, 0.38]].map(([a, b]) => new Vector2(a, b)), 40)];
+  const foot = new LatheGeometry([[0.001, 0], [0.23, 0], [0.245, 0.025], [0.235, 0.055], [0.19, 0.065], [0.001, 0.065]].map(([a, b]) => new Vector2(a, b)), 40);
+  const brass = new MeshStandardMaterial({ color: '#F0B84A', roughness: 0.2, metalness: 1 });
   const pawns = seats.map((s, k) => {
     const g = new Group();
-    const head = new Mesh(new SphereGeometry(0.2, 24, 16), new MeshStandardMaterial({ color: s.ball, roughness: 0.25, metalness: 0.1 }));
-    const foot = new Mesh(new CylinderGeometry(0.17, 0.24, 0.1, 24), new MeshStandardMaterial({ color: '#D9A441', roughness: 0.3, metalness: 0.5 }));
-    head.position.y = 0.26; foot.position.y = 0.05;
-    head.castShadow = foot.castShadow = true;
+    const lacquer = new MeshStandardMaterial({ color: s.ball, roughness: 0.14 });
+    const head = new Mesh(new SphereGeometry(0.15, 32, 20), lacquer);
+    head.position.y = 0.48;
+    const parts = [new Mesh(foot, brass), new Mesh(neck, brass), new Mesh(body, lacquer), head];
+    for (const p of parts) p.castShadow = p.receiveShadow = true;
     const [c, x] = canvasOf(192);
     x.fillStyle = '#fff'; x.beginPath(); x.arc(96, 96, 95, 0, 7); x.fill();
     x.beginPath(); x.arc(96, 96, 87, 0, 7); x.clip();
     x.drawImage(faces[k]!, 6, 6, 180, 180);
     const badge = new Sprite(new SpriteMaterial({ map: textureOf(c), toneMapped: false }));
-    badge.scale.setScalar(0.6); badge.position.y = 0.7;
-    g.add(foot, head, badge);
+    badge.scale.setScalar(0.56); badge.position.y = 0.86;
+    g.add(...parts, badge);
     g.scale.setScalar(inGlobe ? 1 : 0.86);
     space.add(g);
     return g;
   });
   const colorOf = new Map(seats.map((s) => [s.pid, s.ball]));
+  /** Sırası gelenin piyonunun altındaki ışıklı halka. */
+  const ring = new Mesh(new TorusGeometry(0.3, 0.022, 8, 48).rotateX(PI / 2), new MeshBasicMaterial({ color: '#FFC857', toneMapped: false }));
+  space.add(ring);
 
   const tray = new Group();
   tray.position.set(0, 0, -5); tray.rotation.x = 0.95; tray.visible = false;
@@ -223,8 +253,8 @@ export async function openStage(box: HTMLElement, kind: Kind, seats: Seat[], tap
     const here = seats.map((_, j) => j).filter((j) => scene.pos[seats[j]!.pid] === i);
     const [n, at] = [here.length, here.indexOf(k)];
     const u = n < 2 ? 0 : at % 2 ? 0.24 : -0.24;
-    const v = n < 3 ? 0 : (Math.floor(at / 2) - (Math.ceil(n / 2) - 1) / 2) * 0.42;
-    const [x, z] = spot(frames[i]!, u, v + 0.1);
+    const v = n < 3 ? 0 : (Math.floor(at / 2) - (Math.ceil(n / 2) - 1) / 2) * 0.36;
+    const [x, z] = spot(frames[i]!, u, v + (inGlobe ? 0.32 : 0.2));
     return new Vector3(x, top, z);
   };
   function build(scene: Scene) {
@@ -294,7 +324,8 @@ export async function openStage(box: HTMLElement, kind: Kind, seats: Seat[], tap
   let last = 0;
   let rail = 0;
   const pixel = new Uint8Array(4);
-  let count = 0;
+  // İlk kareler hazırlık yüzünden yavaştır, sayılmaz.
+  let count = -8;
   let spent = 0;
   let rest = 0;
   function frame(t: number) {
@@ -310,16 +341,18 @@ export async function openStage(box: HTMLElement, kind: Kind, seats: Seat[], tap
     }
     // Oyun beklerken pil için saniyede 30 kare; oynayan bir şey yoksa hiç çizilmez.
     const idle = !moving && !dirty;
-    if (idle && (gap < 32 || level === 3 || (!snow && (!train.length || still)))) return;
+    if (idle && (gap < 32 || level === LAST || (!snow && (!train.length || still)))) return;
     // Çok yavaş telefonda çizimler arasında dokunmaya yer kalsın.
-    if (level === 3 && gap < rest) return;
+    if (level === LAST && gap < rest) return;
     last = t;
     for (const q of Object.keys(goal) as (keyof typeof goal)[]) now[q] += (goal[q] - now[q]) * k;
     // Uzun aralar (kilit, boşta bekleme) sayılmaz.
-    if (gap < 1500 && level < 3) {
-      spent += gap;
+    if (gap < 1500 && level < LAST) {
+      // Beklerken kareler bilerek seyrektir; en keskin hâl bu yüzden düşürülmesin.
+      if (count >= 0) spent += idle && !level ? gap - 16 : gap;
       if (++count === SAMPLE) {
-        if (spent / SAMPLE > 70) { level++; setQuality(); dirty = true; }
+        const pace = spent / SAMPLE;
+        if (pace > SLOW[level]!) { level = Math.min(LAST, level + (pace > 150 ? 2 : 1)); setQuality(); dirty = true; }
         count = spent = 0;
       }
     }
@@ -332,6 +365,10 @@ export async function openStage(box: HTMLElement, kind: Kind, seats: Seat[], tap
       if (q < 1) p.y = top + Math.sin(q * PI) * h.high; else { p.copy(h.to); hops[i] = null; }
       dirty = true;
     });
+    const who = shown ? seats.findIndex((s) => s.pid === shown!.turn) : -1;
+    ring.visible = who >= 0;
+    if (ring.visible) ring.position.set(pawns[who]!.position.x, top + 0.02, pawns[who]!.position.z);
+    if (!still) wave.offset.set((t / 60_000) % 1, (t / 90_000) % 1);
     roll(performance.now());
     if (snow) {
       for (let i = 0; i < FLAKES; i++) {
@@ -359,7 +396,7 @@ export async function openStage(box: HTMLElement, kind: Kind, seats: Seat[], tap
     fog.near = now.dist * 1.7;
     fog.far = now.dist * (inGlobe ? 5 : 3.4);
     renderer.render(space, camera);
-    if (level === 3) {
+    if (level === LAST) {
       // Çizimin gerçekten bitmesi beklenir ki süresi ölçülebilsin.
       renderer.getContext().readPixels(0, 0, 1, 1, renderer.getContext().RGBA, renderer.getContext().UNSIGNED_BYTE, pixel);
       rest = (performance.now() - began) * 2;
@@ -425,6 +462,12 @@ export async function openStage(box: HTMLElement, kind: Kind, seats: Seat[], tap
     resize(w, h, cover) {
       const first = size.w === 1;
       if (w !== size.w || h !== size.h) { Object.assign(size, { w, h }); renderer.setSize(w, h, false); camera.aspect = w / h; }
+      if (backdrop) {
+        // Gökyüzü esnemesin: ekranın biçimine uyan parçası gösterilir (resim 1'e 2).
+        const a = (w / h) * 2;
+        backdrop.repeat.set(Math.min(1, a), Math.min(1, 1 / a));
+        backdrop.offset.set((1 - backdrop.repeat.x) / 2, (1 - backdrop.repeat.y) * 0.6);
+      }
       goal.dx = -cover.left / 2;
       goal.dy = cover.bottom / 2;
       if (wide || performance.now() > hold) aimAt();
@@ -438,8 +481,10 @@ export async function openStage(box: HTMLElement, kind: Kind, seats: Seat[], tap
         const { geometry, material } = o as Partial<Mesh>;
         // Ortak geometriler de bırakılır: yalnızca ekran kartındaki kopya silinir, veri durur.
         geometry?.dispose();
-        for (const m of [material ?? []].flat()) { (m as Material & { map?: Texture | null }).map?.dispose(); m.dispose(); }
+        for (const m of [material ?? []].flat()) { const { map, normalMap } = m as Material & { map?: Texture | null; normalMap?: Texture | null }; map?.dispose(); normalMap?.dispose(); m.dispose(); }
       });
+      backdrop?.dispose();
+      room.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();

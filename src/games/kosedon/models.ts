@@ -2,6 +2,7 @@ import {
   BoxGeometry, BufferGeometry, CapsuleGeometry, Color, ConeGeometry, CylinderGeometry, DodecahedronGeometry, Euler, ExtrudeGeometry,
   Float32BufferAttribute, LatheGeometry, Matrix4, Quaternion, Shape, SphereGeometry, TorusGeometry, Vector2, Vector3,
 } from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 const local = new Matrix4();
 const turn = new Quaternion();
@@ -15,6 +16,8 @@ export class Bag {
   private n: number[] = [];
   private c: number[] = [];
   base = new Matrix4();
+  /** Doluysa bu yüksekliğe yakın yerler koyulaşır: parçalar zemine otururken gerçek gibi gölgelenir. */
+  floor: number | null = null;
   /** Sonraki parçalar bu noktaya, yöne ve ölçeğe göre eklenir. */
   at(x: number, y: number, z: number, ry = 0, s = 1) {
     this.base.compose(new Vector3(x, y, z), new Quaternion().setFromEuler(new Euler(0, ry, 0)), new Vector3(s, s, s));
@@ -27,14 +30,23 @@ export class Bag {
     const pos = flat.getAttribute('position').array;
     const normal = flat.getAttribute('normal').array;
     for (let i = 0; i < pos.length; i++) { this.p.push(pos[i]!); this.n.push(normal[i]!); }
-    for (let i = 0; i < pos.length; i += 3) this.c.push(c.r, c.g, c.b);
+    const high = 0.42 * this.base.getMaxScaleOnAxis();
+    for (let i = 0; i < pos.length; i += 3) {
+      const k = this.floor === null ? 1 : Math.min(1, Math.max(0, (pos[i + 1]! - this.floor) / high));
+      const s = 1 - 0.42 * (1 - k) ** 2;
+      this.c.push(c.r * s, c.g * s, c.b * s);
+    }
     return this;
   }
-  box(c: string, x: number, y: number, z: number, w: number, h: number, d: number, ry = 0, rz = 0) { return this.add(new BoxGeometry(w, h, d), c, x, y + h / 2, z, 0, ry, rz); }
-  cyl(c: string, x: number, y: number, z: number, top: number, bottom: number, h: number, seg = 14) { return this.add(new CylinderGeometry(top, bottom, h, seg), c, x, y + h / 2, z); }
-  cone(c: string, x: number, y: number, z: number, r: number, h: number, seg = 14, ry = 0) { return this.add(new ConeGeometry(r, h, seg), c, x, y + h / 2, z, 0, ry); }
-  ball(c: string, x: number, y: number, z: number, r: number, sy = 1) { return this.add(new SphereGeometry(r, 14, 10).scale(1, sy, 1), c, x, y, z); }
-  dome(c: string, x: number, y: number, z: number, r: number, sy = 1) { return this.add(new SphereGeometry(r, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, sy, 1), c, x, y, z); }
+  box(c: string, x: number, y: number, z: number, w: number, h: number, d: number, ry = 0, rz = 0) { 
+    // Kenarları hafif yuvarlaktır ki ışık alsın; çok ince parçalarda fark edilmez.
+    const thin = Math.min(w, h, d);
+    return this.add(thin < 0.05 ? new BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 1, Math.min(0.03, thin * 0.22)), c, x, y + h / 2, z, 0, ry, rz);
+  }
+  cyl(c: string, x: number, y: number, z: number, top: number, bottom: number, h: number, seg = 24) { return this.add(new CylinderGeometry(top, bottom, h, seg), c, x, y + h / 2, z); }
+  cone(c: string, x: number, y: number, z: number, r: number, h: number, seg = 24, ry = 0) { return this.add(new ConeGeometry(r, h, seg), c, x, y + h / 2, z, 0, ry); }
+  ball(c: string, x: number, y: number, z: number, r: number, sy = 1) { return this.add(new SphereGeometry(r, r < 0.08 ? 12 : 22, r < 0.08 ? 8 : 14).scale(1, sy, 1), c, x, y, z); }
+  dome(c: string, x: number, y: number, z: number, r: number, sy = 1, seg = 28) { return this.add(new SphereGeometry(r, seg, Math.ceil(seg / 3), 0, Math.PI * 2, 0, Math.PI / 2).scale(1, sy, 1), c, x, y, z); }
   lathe(c: string, x: number, y: number, z: number, line: [number, number][], seg = 24) { return this.add(new LatheGeometry(line.map(([a, b]) => new Vector2(a, b)), seg), c, x, y, z); }
   roof(c: string, x: number, y: number, z: number, w: number, h: number, d: number, ry = 0) {
     const side = new Shape([new Vector2(-w / 2, 0), new Vector2(w / 2, 0), new Vector2(0, h)]);
@@ -83,5 +95,5 @@ export const MODEL: Record<string, (b: Bag, l: Bag) => void> = {
   paket(b) { b.box('#1F8A6C', 0, 0, 0, 0.46, 0.34, 0.46).box('#2AA583', 0, 0.34, 0, 0.52, 0.1, 0.52).box('#FFC857', 0, 0, 0, 0.09, 0.445, 0.525).box('#FFC857', 0, 0, 0, 0.525, 0.445, 0.09).add(new TorusGeometry(0.08, 0.026, 8, 16), '#FFC857', -0.08, 0.51, 0, 0, 0.3, 0).add(new TorusGeometry(0.08, 0.026, 8, 16), '#FFC857', 0.08, 0.51, 0, 0, -0.3, 0); },
   firtina(b) { for (const [x, y, z, r] of [[-0.2, 0.7, 0, 0.18], [0.02, 0.78, 0, 0.25], [0.24, 0.7, 0, 0.17]] as [number, number, number, number][]) b.ball('#7D919B', x, y, z, r, 0.8); for (const [x, y] of [[-0.2, 0.4], [0, 0.46], [0.2, 0.38], [-0.1, 0.2], [0.12, 0.18]] as [number, number][]) b.ball(SN, x, y, 0, 0.045); },
 };
-export function tree(b: Bag, x: number, y: number, z: number, s: number, snow = true) { b.cyl('#6B4A33', x, y, z, 0.04 * s, 0.05 * s, 0.16 * s, 6); for (let i = 0; i < 3; i++) b.cone(i % 2 ? '#2A7450' : '#236545', x, y + (0.13 + i * 0.2) * s, z, (0.27 - i * 0.065) * s, 0.36 * s, 9); if (snow) b.cone(SN, x, y + 0.72 * s, z, 0.07 * s, 0.18 * s, 9); }
-export function cottage(b: Bag, l: Bag, x: number, y: number, z: number, ry: number, s: number, wall: string, roof = SN) { const save = b.base.clone(), lb = l.base.clone(); b.at(x, y, z, ry, s); l.at(x, y, z, ry, s); b.box(wall, 0, 0, 0, 0.4, 0.3, 0.34).roof(roof, 0, 0.3, 0, 0.5, 0.22, 0.42).box('#8E4F34', 0.11, 0.36, -0.06, 0.07, 0.2, 0.07).box(WI, 0, 0, 0.172, 0.08, 0.16, 0.01); l.box('#FFD977', -0.12, 0.11, 0.172, 0.08, 0.09, 0.012).box('#FFD977', 0.12, 0.11, 0.172, 0.08, 0.09, 0.012); b.base.copy(save); l.base.copy(lb); }
+export function tree(b: Bag, x: number, y: number, z: number, s: number, snow = true) { b.floor = y; b.cyl('#6B4A33', x, y, z, 0.04 * s, 0.05 * s, 0.16 * s, 6); for (let i = 0; i < 3; i++) b.cone(i % 2 ? '#2A7450' : '#236545', x, y + (0.13 + i * 0.2) * s, z, (0.27 - i * 0.065) * s, 0.36 * s, 12); if (snow) b.cone(SN, x, y + 0.72 * s, z, 0.07 * s, 0.18 * s, 9); b.floor = null; }
+export function cottage(b: Bag, l: Bag, x: number, y: number, z: number, ry: number, s: number, wall: string, roof = SN) { const save = b.base.clone(), lb = l.base.clone(); b.at(x, y, z, ry, s); l.at(x, y, z, ry, s); b.floor = y; b.box(wall, 0, 0, 0, 0.4, 0.3, 0.34).roof(roof, 0, 0.3, 0, 0.5, 0.22, 0.42).box('#8E4F34', 0.11, 0.36, -0.06, 0.07, 0.2, 0.07).box(WI, 0, 0, 0.172, 0.08, 0.16, 0.01); l.box('#FFD977', -0.12, 0.11, 0.172, 0.08, 0.09, 0.012).box('#FFD977', 0.12, 0.11, 0.172, 0.08, 0.09, 0.012); b.floor = null; b.base.copy(save); l.base.copy(lb); }
