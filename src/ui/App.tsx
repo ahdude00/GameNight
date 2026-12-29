@@ -27,9 +27,12 @@ function Site() {
   const [manage, setManage] = useState(false);
   const [left, setLeft] = useState('');
   const g = live.value;
+  const over = !!g?.env.ranking;
+  // Biten oyun geri alınır ya da baştan başlarsa ana sayfaya geçmiş olan da masaya döner.
+  useEffect(() => { if (g && !over) setLeft(''); }, [g?.gid, over]);
   const mine = g && (inGame(g.env).includes(me.value) || g.env.out.includes(me.value));
   if (!loaded.value || (active.value && !g && !loadError.value)) return <div class="page" aria-busy="true" />;
-  if (g && mine && g.gid !== left) return <Table key={g.gid} onLeave={() => setLeft(g.gid)} />;
+  if (g && mine && !(over && g.gid === left)) return <Table key={g.gid} onLeave={() => setLeft(g.gid)} />;
 
   const [page, arg] = route.value;
   return (

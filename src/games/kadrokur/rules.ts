@@ -216,7 +216,8 @@ export const rules: GameRules<State, Action> = {
     s.players = s.players.filter((p) => p !== pid);
     s.ready = s.ready.filter((p) => p !== pid);
     delete s.bids[pid];
-    delete s.sent[pid];
+    // Sonuç ekranı çıkanın kartını da gösterir.
+    if (s.phase !== 'sonuc') delete s.sent[pid];
     if (s.phase === 'oy') {
       s.show = s.show.filter((p) => p !== pid);
       delete s.votes[pid];

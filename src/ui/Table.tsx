@@ -118,6 +118,8 @@ function Waiting({ absent, g }: { absent: Pid[]; g: Live }) {
 function Finished({ g, onLeave }: { g: Live; onLeave(): void }) {
   const [busy, setBusy] = useState(false);
   const { place, points } = score(g.env.ranking!);
+  const again = inGame(g.env);
+  const min = findGame(g.meta.game)?.min ?? 0;
   const rows = g.env.ranking!.flat().map((pid) => ({ pid, place: place[pid]!, note: `+${points[pid]} puan` }));
   const run = async (task: () => Promise<unknown>) => { setBusy(true); await attempt(task); setBusy(false); };
   return (
@@ -127,7 +129,7 @@ function Finished({ g, onLeave }: { g: Live; onLeave(): void }) {
         <h1>Oyun bitti</h1>
         <ol class="list">{rows.slice(3).map((r) => <li key={r.pid}><span class="n">{r.place}</span><Avatar pid={r.pid} size={40} /><span class="who cut">{nameOf(r.pid)}</span><span class="pts">{r.note}</span></li>)}</ol>
         <div class="stack" style={{ marginTop: 'auto' }}>
-          {isAdmin.value && <button class="btn gold" disabled={busy} onClick={() => run(() => startGame(g.meta.game, inGame(g.env), g.env.option))}>Tekrar oyna</button>}
+          {isAdmin.value && <button class="btn gold" disabled={busy || again.length < min} onClick={() => run(() => startGame(g.meta.game, again, g.env.option))}>{again.length < min ? `Tekrar oynamak için en az ${min} kişi gerek` : 'Tekrar oyna'}</button>}
           <button class="btn" disabled={busy} onClick={() => (isAdmin.value ? run(closeGame) : onLeave())}>Ana sayfa</button>
         </div>
       </main>

@@ -102,6 +102,22 @@ test('eller yönetici bitirene kadar sürer; kilitli telefon yeni eli bekletmez'
 
 const screens = [[320, 568], [360, 740], [390, 844], [430, 932], [844, 390], [820, 1180], [1440, 900]] as const;
 
+test('kişi sayısı yetmiyorsa biten oyun yeniden başlatılamaz', async ({ browser, ns }) => {
+  const night = await sixPhones(browser, ns);
+  await open(night);
+  const gid = await night.db.get('active');
+  const finish = async (out: string[]) => {
+    const { rev, data } = await night.db.get(`games/${gid}/state`);
+    const env = { ...JSON.parse(data), out, ranking: [night.phones.map((p) => p.pid)] };
+    await night.db.set(`games/${gid}/state`, { rev: rev + 1, data: JSON.stringify(env), at: Date.now() });
+  };
+  const pids = night.phones.map((p) => p.pid);
+  await finish(pids.slice(2));
+  await expect(night.admin.page.getByRole('button', { name: 'Tekrar oynamak için en az 3 kişi gerek' })).toBeDisabled();
+  await finish(pids.slice(3));
+  await expect(night.admin.page.getByRole('button', { name: 'Tekrar oyna', exact: true })).toBeEnabled();
+});
+
 test('sahtekâr ekranları her boyuta sığar', async ({ browser, ns }) => {
   const night = await sixPhones(browser, ns);
   const check = async (page: Phone['page'], name: string) => {

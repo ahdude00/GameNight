@@ -45,11 +45,12 @@ test('deneme alanında tek kişi herkesin yerine oynar, gerçek siteye bir şey 
   // Başka bir oyuncunun yerine listeden geçilir, sayfa yenilenince aynı kişi kalır.
   await bar.click();
   await expect(p.getByRole('dialog')).toBeVisible();
-  await p.getByRole('dialog').getByRole('button', { name: 'Defne' }).or(p.getByRole('dialog').getByRole('button', { name: 'Ece' })).first().click();
+  await p.getByRole('dialog').getByRole('button', { name: 'Ece' }).click();
   await expect(p.getByRole('dialog')).toHaveCount(0);
-  const now = await bar.innerText();
+  // Pencere kapandıktan sonra eski ad bir an daha görünür.
+  await expect(bar).toHaveText('Deneme: Ece');
   await p.reload();
-  await expect(bar).toHaveText(now);
+  await expect(bar).toHaveText('Deneme: Ece');
 
   // Sıfırlama yalnızca deneme alanını siler ve yeniden kurar.
   await bar.click();
