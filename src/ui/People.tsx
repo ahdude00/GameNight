@@ -31,9 +31,9 @@ export function PlayerForm({ start, submit, onSubmit }: { start?: Player; submit
           onInput={(e) => setName(e.currentTarget.value)} />
       </label>
       <div class="pick" role="group" aria-label="Avatar">
-        {Object.entries(looks).map(([l, { name: job }], i) => (
-          <button type="button" key={l} aria-pressed={avatar === l} aria-label={job ?? `Avatar ${i + 1}`} onClick={() => setAvatar(l)}>
-            <Ornament look={l} ball={ball} size={job ? 72 : 56} />{job && <small>{job}</small>}
+        {Object.keys(looks).map((l, i) => (
+          <button type="button" key={l} aria-pressed={avatar === l} aria-label={`Avatar ${i + 1}`} onClick={() => setAvatar(l)}>
+            <Ornament look={l} ball={ball} size={72} />
           </button>
         ))}
       </div>
