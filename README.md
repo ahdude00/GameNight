@@ -34,7 +34,7 @@ Firebase'de **Realtime Database > Data** bölümünde en üstteki kaydı sil. B�
 
 ## Yeni oyun eklemek
 
-`src/core/types.ts` içindeki `GameRules` arayüzünü ve bir `View` bileşenini yaz, `src/games/index.ts` listesine kartını ekle. Kopma, geri alma, pas geçme, süre ve puan hazır gelir. Kendiliğinden bitmeyen oyunlar `finish` fonksiyonunu da yazar; yönetici "Oyunu bitir" deyince puanlar ondan hesaplanır. Başlatırken sorulacak bir seçenek varsa (ör. süre) karta `choice` yazılır. Örnekler: `src/games/sahtekar`, `src/games/kosedon`, `src/games/kadrokur`, `src/games/bar` ve `tests/fixtures/test-game.tsx` (yalnızca testlerde derlenir).
+`src/core/types.ts` içindeki `GameRules` arayüzünü ve bir `View` bileşenini yaz, `src/games/index.ts` listesine kartını ekle. Kopma, geri alma, pas geçme, süre ve puan hazır gelir. Kendiliğinden bitmeyen oyunlar `finish` fonksiyonunu da yazar; yönetici "Oyunu bitir" deyince puanlar ondan hesaplanır. Başlatırken sorulacak bir seçenek varsa (ör. süre) karta `choice` yazılır. Örnekler: `src/games/sahtekar`, `src/games/kosedon`, `src/games/kadrokur`, `src/games/bar`, `src/games/ikiarada` ve `tests/fixtures/test-game.tsx` (yalnızca testlerde derlenir).
 
 ## Sahtekâr
 
@@ -73,6 +73,16 @@ Liar's Bar tarzı blöf oyunu. Elin kartı açılır (ör. Papaz), sırası gele
 - Shot yerine ceza çekilebilir (`src/games/bar/dares.ts`), puanı değiştirmez. Kimse elenmez, eller yönetici bitirene kadar sürer; eşitlikte az shot çıkan öndedir.
 - Deste kişi sayısına göre kurulur: kişi başı 5 kart, dört kişide özgün oyundaki gibi 6 papaz, 6 kız, 6 as ve 2 joker.
 - Süresi dolan ya da pas geçilen kişi için varsa doğru bir kart atılır.
+
+## İki Arada
+
+Sohbet açan ikilem oyunu ("görünmez olmak mı, zihin okumak mı?"). Herkes gizlice bir taraf seçer ve o ikilemin konuğunun ne seçeceğini tahmin eder. Seçimler açılınca konuşulur, konuşmanın süresi yoktur.
+
+- Konuğu bilen 1 puan alır. Tahmin edenlerin en az yarısı bilirse konuk da 1 puan alır, yani açık sözlü olmak kazandırır.
+- Konuşma bitince herkes kendisini en çok etkileyeni seçer, her oy 1 puandır. Yarıdan fazlası bitirince kalanlara bir dakika tanınır.
+- Herkes istemediği soruyu geçebilir, konuk soruyu iki kez değiştirebilir.
+- Başlatırken deste seçilir: Karışık, İlişkiler ya da Derin. Karışık deste hafif bir soruyla açılır, konular dönüşümlü gelir.
+- 96 ikilem `src/games/ikiarada/cards.ts` içindedir: durum, iki seçenek, konuşma durulunca açılan "Peki ya…" sorusu ve varsa gerçek bir anket sonucu.
 
 ## Geliştirme
 

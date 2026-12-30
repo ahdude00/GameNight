@@ -1,0 +1,135 @@
+/** Konular: süper güçler, aşk, dostluk, hayat ve vicdan. */
+export const TOPICS = {
+  guc: { name: 'Süper güç', color: '#F0A92E' },
+  ask: { name: 'Aşk', color: '#E8647C' },
+  dost: { name: 'Dostluk', color: '#4FB3A5' },
+  hayat: { name: 'Hayat', color: '#6FA7E8' },
+  vicdan: { name: 'Vicdan', color: '#B08BE0' },
+} as const;
+export type Topic = keyof typeof TOPICS;
+
+/**
+ * Bir ikilem. `q`: durum (yoksa doğrudan iki seçenek). `more`: konuşma tıkanınca açılan
+ * "peki ya" sorusu. `fact`: gerçek bir anketin sonucu; yalnızca kaynağından doğrulananlar yazılır.
+ */
+export interface Dilemma { topic: Topic; q?: string; a: string; b: string; more: string; fact?: string }
+
+type Row = [q: string, a: string, b: string, more: string, fact?: string];
+const of = (topic: Topic, rows: Row[]): Dilemma[] =>
+  rows.map(([q, a, b, more, fact]) => ({ topic, ...(q && { q }), a, b, more, ...(fact && { fact }) }));
+
+export const cards: Dilemma[] = [
+  ...of('guc', [
+    ['', 'Görünmez olabilmek', 'Etrafındakilerin zihnini okuyabilmek', 'Zihin okumayı hiç kapatamasaydın yine ister miydin?', 'Amerikalıların %20’si zihin okumayı, %12’si görünmezliği seçti. Birinci %29 ile zamanda yolculuk. (Marist, 2018)'],
+    ['', 'Geçmişe gidebilmek', 'Geleceği görebilmek', 'Gördüklerini kimseye anlatamayacak olsaydın?'],
+    ['', 'Sana söylenen her yalanı anlamak', 'Senin hiçbir yalanının anlaşılmaması', 'Sevdiklerinin seni üzmemek için söylediği yalanları da duyacaksın. Hâlâ ister misin?'],
+    ['', 'Zamanı durdurabilmek', 'Zamanı on dakika geri alabilmek', 'Bu gücü en son hangi gün kullanmak isterdin?'],
+    ['', 'İstediğin yere ışınlanmak', 'Bütün dilleri konuşmak', 'Gücünü kimseye söyleyemeyecek olsaydın hangisi daha zor gizlenirdi?'],
+    ['', 'Hiç uyumadan dinç kalmak', 'Her gece istediğin rüyayı görmek', 'Fazladan sekiz saatin gerçekte neye giderdi?'],
+    ['', 'Hakkında düşünülen her şeyi bilmek', 'Ne düşünüldüğünü hiç umursamamak', 'Bu masadakilerin düşüncesini bilmek ister miydin?'],
+    ['', 'Bir daha hiç utanmamak', 'Bir daha hiç pişman olmamak', 'Pişmanlık seni daha iyi biri yaptı mı?'],
+    ['', 'Hiçbir şeyi unutmamak', 'İstediğin anıyı silebilmek', 'Silmek isteyeceğin ilk anı aklına geldi mi?'],
+    ['Bir günlüğüne başkasının hayatını yaşayacaksın.', 'Hayran olduğum bir ünlünün', 'Bu masadan birinin', 'Kimi seçerdin ve ilk neye bakardın?'],
+    ['Hayatın bir film olsaydı…', 'Baştan sona izlemek isterdim', 'İzlemeden tek sahnesini değiştirmek isterdim', 'O filmde seni kim oynardı, türü ne olurdu?'],
+    ['Bir dakikalık telefon hakkın var.', 'On yıl önceki kendimi ararım', 'On yıl sonraki kendimi ararım', 'İlk cümlen ne olurdu?'],
+    ['Seksen yaşına geldin.', 'Bedenim yirmi beş yaşında kalsın', 'Zihnim yirmi beş yaşında kalsın', 'Sevdiklerin normal yaşlanırken sen yaşlanmasaydın?'],
+    ['', 'Girdiğin her tartışmayı kazanmak', 'Tartıştığın herkesi gerçekten anlamak', 'En son kazandığın ama kazanmasan daha iyi olacak tartışma hangisiydi?'],
+    ['', 'Bir gün için herkesin seni sevmesi', 'Bir gün için herkesin sana dürüst olması', 'Bu masada en çok kimin dürüstlüğünden korkardın?'],
+    ['', 'Bir kez dünyayı değiştirecek bir güç', 'Her gün bir kişinin gününü güzelleştirecek bir güç', 'İlk günün kime giderdi?'],
+  ]),
+  ...of('ask', [
+    ['', 'Çok sevmek ama daha az sevilmek', 'Çok sevilmek ama daha az sevmek', 'İkisini de yaşadıysan hangisi seni daha çok yordu?'],
+    ['Partnerin seni bir kez aldattı. Bitti, çok pişman, sen hiç öğrenmeyeceksin.', 'Yine de bilmek isterim', 'Bilmemeyi tercih ederim', 'Ya aldatan sen olsaydın, söyler miydin?'],
+    ['Bir uygulama ruh eşini yüzde yüz doğru buluyor. Senin mutlu bir ilişkin var.', 'Bakarım', 'Bakmam', 'Partnerin bakmak isteseydi ne hissederdin?'],
+    ['', 'Hayatımın aşkıyla beş yıl', 'İyi anlaştığım biriyle elli yıl', 'Beşinci yılın son günü ne yapardın?'],
+    ['', 'Kavgalı ama tutkulu bir ilişki', 'Huzurlu ama heyecansız bir ilişki', 'Huzur ile sıkıcılık arasındaki çizgi nerede?'],
+    ['', 'Aşk için şehrini ve işini bırakmak', 'Hayalindeki iş için ilişkini bitirmek', 'Karşındaki senin için aynısını yapmasaydı?'],
+    ['Nasıl bir partner?', 'Kırıcı da olsa hep doğruyu söyleyen', 'Beni üzmemek için bazen yalan söyleyen', 'En son hangi yalanı onu korumak için söyledin?'],
+    ['Partnerinin bir itirafı var.', 'Eski sevgilisiyle hâlâ yakın arkadaş', 'Eski sevgilisini bazen özlüyor', 'Birine geçmişini unutturmaya hakkın var mı?'],
+    ['', 'Telefonlarımız birbirimize tamamen açık', 'Telefonlara kimse asla bakmaz', 'Şu an telefonunu versen içinden ne geçerdi?'],
+    ['', 'Partnerimin aklından geçen her şeyi duymak', 'Partnerimin benim aklımdan geçenleri duyması', 'Bir günlük deneme olsa, ilişki akşama kadar dayanır mıydı?'],
+    ['', 'Ailemin bayıldığı ama bana mesafeli biri', 'Bana âşık ama ailemin hiç sevmediği biri', 'Ailen haklı çıksaydı bunu onlara söyler miydin?'],
+    ['Eski sevgilin arıyor: Ayrılığın gerçek sebebini söyleyecek.', 'Dinlerim', 'Telefonu kapatırım', 'Sen birine gerçek sebebi hiç söylemedin mi?'],
+    ['İşin için üç yıl başka ülkeye gidiyorsun, o gelemiyor.', 'Uzaktan sürdürürüz', 'Ayrılırız, kader varsa buluşuruz', 'Kaçıncı ayda vazgeçerdin?'],
+    ['', 'Beni geliştirmek için hep zorlayan biri', 'Beni olduğum gibi bırakan biri', '“Seni değiştirmek istiyorum” ne zaman sevgidir?'],
+    ['', 'Her gün “seni seviyorum” diyen ama göstermeyen', 'Hiç söylemeyen ama hep gösteren', 'Sen hangisisin? Masadakiler de aynı fikirde mi?'],
+    ['', 'Her şeyi unutup onunla yeniden tanışmak', 'Anılar dursun, ilk heyecan hiç dönmesin', 'Yeniden tanışsanız yine birbirinizi seçer miydiniz?'],
+    ['Hangisini affetmek daha kolay?', 'Bir kez aldatıp hemen itiraf edeni', 'Aldatmayan ama aylarca yalan söyleyeni', 'Affetmek unutmak mı, yoksa hatırlayıp kalmak mı?'],
+    ['', 'Hep yanımda ama maddi olarak zorlanan biri', 'Çok kazanan ama hiç vakti olmayan biri', 'Kaç para, birlikte geçmeyen bir akşama değer?'],
+    ['', 'Hiç kıskanmayan bir partner', 'Fazla kıskanan bir partner', 'Hiç kıskanılmamak seni sevilmiyor gibi hissettirir mi?'],
+    ['Kalabalığın önünde evlenme teklifi aldın, emin değilsin.', '“Evet” der, sonra konuşurum', 'Herkesin önünde “şimdi değil” derim', 'Teklif eden sen olsaydın hangisini isterdin?'],
+    ['', 'Partnerimin geçmişindeki her şeyi bilmek', 'Geçmişi hiç sormamak', 'Öğrenince fikrini değiştirecek bir şey var mı?'],
+    ['', 'Aynı evde, hiç yalnız kalamadan', 'Ayrı evlerde, birbirini hep özleyerek', 'Senin için yakınlık kaç metrekare?'],
+    ['İlişkin bitti ama arkadaş grubunuz ortak.', 'Grupta kalırım, her buluşmada görürüm', 'Bir süre gruptan çekilirim', 'Grup taraf tutmalı mı?'],
+    ['Düğün günü.', 'Herkesin geldiği büyük bir düğün', 'İki kişilik nikâh, parası seyahate', 'Düğün aslında kimin için yapılır?'],
+    ['Partnerin çok yakın olduğu biri var ve bu seni rahatsız ediyor.', 'Söylerim, kıskanç görünmeyi göze alırım', 'Söylemem, kendi içimde çözerim', 'Haklı kıskançlık diye bir şey var mı?'],
+    ['Bir ömür geçirdiniz. Biriniz önce gidecek.', 'Önce ben gideyim', 'Önce o gitsin, yasını ben tutayım', 'Bu cevap sevgiden mi geliyor, korkudan mı?'],
+    ['', 'Sana çok benzeyen biri', 'Senin tam zıddın biri', 'Şimdiye kadar hep hangisine çekildin?'],
+    ['Tartışmanın ortasındasınız, saat gece bir.', 'Çözmeden uyumam', 'Uyur, sabah konuşurum', 'Haklı olmak mı, barışmak mı?'],
+  ]),
+  ...of('dost', [
+    ['Yakın arkadaşının partnerini başkasıyla gördün.', 'Hemen arkadaşıma söylerim', 'Önce partneriyle konuşur, ona fırsat veririm', 'Arkadaşın sana inanmayıp seninle küsseydi?', 'İngilizlerin %53’ü arkadaşına söylerdi. Ama %75’i kendisine söylenmesini isterdi. (YouGov, 2017)'],
+    ['Arkadaşın, sana göre çok yanlış biriyle evleniyor.', 'Düğünden önce açıkça söylerim', 'Fikrimi kendime saklar, yanında olurum', 'Beş yıl sonra “niye söylemedin” deseydi?'],
+    ['', 'Ömürlük tek bir dost', 'Hayatın her dönemine ayrı bir çevre', 'Bir dostluk sessizce bitebilir mi, yoksa konuşmak mı gerekir?'],
+    ['Arkadaşının eski sevgilisine âşık oldun, o da sana.', 'Arkadaşımla konuşur, şansımı denerim', 'Hiç başlatmam, vazgeçerim', 'Aradan kaç yıl geçse fark ederdi?'],
+    ['Arkadaş grubunda sen yokken konuşulanlar…', 'Hepsini okumak isterdim', 'Hiç bilmemek isterdim', 'Sen birinin arkasından söylediğini yüzüne okur muydun?'],
+    ['', 'Herkesin en büyük sırrını bilmek', 'Herkesin senin en büyük sırrını bilmesi', 'Bir sırrı taşımak mı daha ağır, saklamak mı?'],
+    ['Yakın arkadaşın iş kuracak, birikiminin yarısını istiyor.', 'Veririm', 'Vermem, nedenini açıkça söylerim', 'Para geri gelmeseydi dostluk kalır mıydı?'],
+    ['Riskli bir kararın var. Nasıl bir dost?', '“Yaparsın sen” diyen', '“Bu olmaz” diyen', 'En son hangisine kızdın ama haklı çıktı?'],
+    ['On yıldır küs olduğun arkadaşın özür diliyor.', 'Kaldığımız yerden devam ederiz', 'Affederim ama mesafem kalır', 'İlk adımı atan sen olur muydun?'],
+    ['Issız adada bir yıl. Bu gruptan yanına…', 'En çok güldüreni alırım', 'En becerikliyi alırım', 'İsim ver. Üçüncü günde kim kimi delirtirdi?'],
+    ['', 'Arkadaşlarımın arasında en başarılı olmak', 'Benden başarılı arkadaşlarla çevrili olmak', 'Bir arkadaşının başarısına içten içe bozulduğun oldu mu?'],
+    ['Bir yıl boyunca bir kararını bu masa verecek.', 'Kiminle çıkacağımı', 'Param nereye gidecek, onu', 'Masa senin için ne seçerdi?'],
+    ['Arkadaşın aynı dertten bininci kez şikâyet ediyor.', 'Yine dinlerim', '“Artık bir şey yap” derim', 'Sen anlatınca çözüm mü istersin, dinlenmek mi?'],
+    ['', 'Her gün mesajlaşıp seyrek görüşmek', 'Hiç yazışmayıp ayda bir gün görüşmek', 'Bu masadan kimi yeterince görmüyorsun?'],
+    ['Yıllardır beklediğin konser, yakın arkadaşının doğum günüyle aynı gece.', 'Konsere giderim', 'Doğum gününe giderim', 'Arkadaşın senin için aynısını yapar mıydı?'],
+    ['Arkadaşın sırrını anlattı. Partnerin “ne konuştunuz” dedi.', 'Partnerimden saklamam', '“Söyleyemem” derim', 'Sana anlatılan bir sırrı partnerine söylediğin oldu mu?'],
+  ]),
+  ...of('hayat', [
+    ['', 'Hangi gün öleceğimi bilmek', 'Nasıl öleceğimi bilmek', 'Hiçbirini bilmeme hakkın olsaydı?', 'İngilizlerin yalnızca %27’si bunlardan en az birini bilmek istiyor. (YouGov, 2018)'],
+    ['', 'Sınırsız para, hiç boş zaman yok', 'Sınırsız zaman, para ancak yetiyor', 'Şu anki hayatın hangisine daha yakın?'],
+    ['', 'En mutlu günümü yeniden yaşamak', 'En acı günümü silmek', 'O acı gün olmasaydı bugün nerede olurdun?'],
+    ['', 'Geçmişteki bir kararımı değiştirmek', 'Gelecekteki bir kararımın sonucunu görmek', 'Hangi karar? Anlatmak ister misin?'],
+    ['', 'Binlerce kişinin hayran olması', 'Birkaç kişinin gerçekten sevmesi', 'Seni gerçekten tanıyan kaç kişi var?'],
+    ['', 'İki yüz yıl sıradan bir hayat', 'Seksen yıl dolu dolu bir hayat', 'Dolu dolu ne demek?'],
+    ['', 'Hayalimdeki kariyer', 'Hayalimdeki aile', 'Bu soru sana daha önce hiç soruldu mu? Kim sormuştu?'],
+    ['', 'Doğduğum yerde garantili bir mutluluk', 'Her şeyi göze alıp dünyayı dolaşmak', 'Mutlu olduğun yerden hiç sırf meraktan gittin mi?'],
+    ['Bir makine sana kusursuz bir hayat yaşatacak. Gerçek olmadığını bilmeyeceksin.', 'Bağlanırım', 'Gerçek hayatta kalırım', 'Ya şu an o makinenin içindeysen, çıkmak ister miydin?', 'Bir araştırmada katılımcıların %29’u makineye bağlanmayı seçti. (Hindriks ve Douven, 2017)'],
+    ['', 'Bugün elli milyon lira', 'Ömür boyu her ay iki yüz elli bin lira', 'Enflasyonu hesaba kattın mı?'],
+    ['On yıl boyunca…', 'Sevdiğim ama az kazandıran iş', 'Sevmediğim ama zengin eden iş', 'On yıl sonunda hangi sen daha mutlu olurdu?'],
+    ['', 'Çocukluğumdan bir gün', 'Yaşlılığımdan bir gün', 'O gün kimin yanına giderdin?'],
+    ['Seni üzen her şey geçmişten silinebilir ama sen de değişirsin.', 'Silinsin', 'Olduğum gibi kalayım', 'Hangi yaran seni sen yaptı?'],
+    ['Bir saatin var.', 'Kaybettiğim biriyle bir saat', 'Yıllardır konuşamadığım biriyle bir saat', 'İkincisi için gerçekten bir engel var mı?'],
+    ['Bir yıl boyunca…', 'Telefonsuz yaşamak', 'Arkadaşları yalnızca ekrandan görmek', 'İlk hafta en çok neyi özlerdin?'],
+    ['', 'Yirmi beşinde zirve, sonrası sakin', 'Elli yaşına kadar uğraş, sonra zirve', 'Zirve senin için ne?'],
+    ['', 'Sevdiklerimin yanında, zor şartlarda', 'Uzakta, rahat ama tek başıma', 'Gidenler mi daha cesur, kalanlar mı?'],
+    ['Kaybettiğin bir yakının sesiyle ve huyuyla konuşan bir yapay zekâ var.', 'Konuşurum', 'Asla konuşmam', 'Senin böyle bir kopyanın olmasına izin verir miydin?'],
+    ['', 'Hep istediğimi elde etmek', 'Hep elimdekini istemek', 'En son neyi elde edince “bu muydu” dedin?'],
+    ['Yeni yılda yalnızca biri olacak.', 'Büyük bir başlangıç', 'Ertelediğim bir bitiş', 'Söylemek istersen: ne başlayacak, ne bitecek?'],
+  ]),
+  ...of('vicdan', [
+    ['Boş tramvay beş kişiye gidiyor. Kolu çekersen başka raydaki bir kişi ölecek.', 'Kolu çekerim', 'Dokunmam', 'O tek kişi bu masadan biri olsaydı?', 'Felsefecilerin %68’i kolu çekerdi, %8’i dokunmazdı, kalanı kararsız. (Bourget ve Chalmers, 2009)'],
+    ['Düğmeye basarsan on milyon lira senin. Tanımadığın biri işini kaybedecek.', 'Basarım', 'Basmam', 'Kaç lira olsa cevabın değişirdi?'],
+    ['', 'Kimsenin yalan söyleyemediği bir dünya', 'Bugünkü gibi, biraz yalanlı bir dünya', 'O dünyada ilk kimin ilişkisi biterdi?'],
+    ['', 'Sevdiğim bir kişiyi kurtarmak', 'Tanımadığım yüz kişiyi kurtarmak', 'Yüz kişinin aileleri karşında olsaydı ne derdin?'],
+    ['Kardeşin ciddi bir suç işledi, yalnızca sen biliyorsun.', 'Polise giderim', 'Onu korurum', 'Hangi suçta cevabın değişir?'],
+    ['Babanın yıllar önce anneni aldattığını öğrendin. Şimdi mutlular.', 'Anneme söylerim', 'Susarım', 'Annen bildiğini ama sustuğunu öğrenseydi?'],
+    ['Terfiyi sen aldın ama iş arkadaşının hakkıydı.', 'Kabul ederim', 'Gerçeği söylerim', 'O senin yerinde olsa söyler miydi?'],
+    ['Ölmek üzere olan birine söz verdin. Sonra bunun yanlış olduğunu anladın.', 'Sözümü tutarım', 'Doğru bildiğimi yaparım', 'Söz kime verilmiştir: gidene mi, kalana mı?'],
+    ['En yakın arkadaşın bir arabaya çarpıp kaçtığını itiraf etti. Kimse yaralanmadı.', 'Bildirmezse ben bildiririm', 'İkna etmeye çalışır, sırrını saklarım', 'Yaralanan olsaydı ne değişirdi?'],
+    ['Suçsuz biri ceza alacak. Konuşursan en yakın arkadaşın yanacak.', 'Konuşurum', 'Susarım', 'Arkadaşın “söyleme” diye yalvarsaydı?'],
+    ['Çok sevdiğin sanatçının kötü biri olduğu ortaya çıktı.', 'Dinlemeye devam ederim', 'Bırakırım', 'Eserle sahibi ayrılabilir mi?'],
+    ['Bir iyilik yaptın.', 'Kimse bilmesin', 'Bilinsin, örnek olsun', 'Karşılıksız iyilik gerçekten var mı?'],
+    ['', 'Haksızlığa uğramak', 'Farkında olmadan haksızlık yapmak', 'Farkında olmadan kırdığın biri aklına geliyor mu?'],
+    ['Yolda içinde yüz bin lira olan bir çanta buldun. Sahibi çok zengin ve kötü biri.', 'Sahibine veririm', 'İhtiyacı olan birine veririm', 'Dürüstlük karşındakine göre değişir mi?'],
+    ['Yaşlı bir akraban yemeğini soruyor. Berbat.', '“Ellerine sağlık, harika” derim', 'Kibarca doğruyu söylerim', 'Beyaz yalanın sınırı nerede?'],
+    ['Herkes hayatının sınavının sorularını önceden almış.', 'Ben de bakarım', 'Bakmam', 'Kazanamasaydın yine içinin rahat olacağını düşünür müsün?'],
+  ]),
+];
+
+/** Başlatırken seçilen deste. */
+export const PACKS: Record<string, readonly Topic[]> = {
+  karisik: ['guc', 'ask', 'hayat', 'dost', 'vicdan'],
+  iliski: ['ask', 'dost'],
+  derin: ['hayat', 'vicdan'],
+};
