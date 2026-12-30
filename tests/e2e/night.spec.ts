@@ -200,6 +200,19 @@ test('hamle sırasında kopma: hamle ne kaybolur ne iki kez işlenir', async ({ 
   await expect(mert.page.getByTestId('sum')).toHaveText('1,2,0,0,0,0');
 });
 
+test('bir güncelleme telefona hiç ulaşmazsa hamle yine de kaybolmaz', async ({ browser, ns }) => {
+  const night = await sixPhones(browser, ns);
+  await startTestGame(night);
+  for (const p of night.phones) await add(p).click();
+  await Promise.all(night.phones.map((p) => expect(press(p)).toBeEnabled()));
+  const [can, ece] = night.phones as [Phone, Phone];
+  ece.swallow = /"p":"games[^"]*state"/;
+  await press(can).click();
+  await expect.poll(() => ece.swallow).toBeNull();
+  await press(ece).click();
+  await expect.poll(async () => (await night.db.env()).game.pressed).toEqual([can.pid, ece.pid]);
+});
+
 test('oyun sırasında sayfa kapanıp açılınca aynı yere dönülür', async ({ browser, ns }) => {
   const night = await sixPhones(browser, ns);
   const [can, ece] = night.phones as [Phone, Phone];

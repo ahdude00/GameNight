@@ -21,7 +21,8 @@ let hiddenAt = 0;
 let waitingSince = 0;
 let retried = false;
 
-function reconnect() {
+/** Bağlantıyı tazeler: izlenen kayıtlar sunucudan yeniden istenir. */
+export function reconnect() {
   if (dev) return;
   goOffline(db);
   goOnline(db);

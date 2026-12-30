@@ -5,7 +5,7 @@ import { randomId } from '../core/ids';
 import { score } from '../core/scores';
 import { StaleError, type GameMeta, type GameModule, type Pid } from '../core/types';
 import { findGame } from '../games';
-import { connected, now, serverNow, visible } from './connection';
+import { connected, now, reconnect, serverNow, visible } from './connection';
 import { localKey } from './mode';
 import { active, me } from './store';
 
@@ -26,6 +26,12 @@ export const awaited = computed(() => (live.value ? waiting(live.value.module.ru
 const read = (v: any): Stored | null => (v ? { rev: v.rev, env: JSON.parse(v.data) } : null);
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const isDenied = (e: unknown) => /permission.?denied/i.test(String((e as Error)?.message ?? e));
+
+/**
+ * Bu kadar art arda ret gelip kayıt hiç değişmediyse telefon bir güncellemeyi kaçırmıştır: `get` de
+ * izlenen kaydı önbellekten verdiği için eski hâlde takılı kalınır, bağlantı tazelenir.
+ */
+const STUCK = 4;
 
 /** Yeni kaydı, öncekinin geçmişini ve (bittiyse) sonucu tek seferde yazar: ya hepsi ya hiçbiri. */
 function write(gid: string, meta: GameMeta, old: Stored, next: Envelope) {
@@ -58,6 +64,7 @@ async function commit(change: (current: Stored, id: string) => Envelope | Promis
   sending.value++;
   try {
     let current: Stored = { rev: game.rev, env: game.env };
+    let same = 0;
     for (let attempt = 0; attempt < 30; attempt++) {
       if (current.env.acts.includes(id)) return;
       const next = await change(current, id);
@@ -69,6 +76,8 @@ async function commit(change: (current: Stored, id: string) => Envelope | Promis
         await pause(30 + Math.random() * 60 * Math.min(attempt + 1, 5));
         const fresh = await latest(game.gid);
         if (!fresh) return;
+        same = fresh.rev === current.rev ? same + 1 : 0;
+        if (same === STUCK) reconnect();
         current = fresh;
       }
     }
