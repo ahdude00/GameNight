@@ -7,8 +7,6 @@ import { jobs } from './jobs';
 export type Mood = 'mutlu' | 'saskin' | 'uzgun';
 
 export interface Look {
-  /** Seçim ekranında altında yazan ad. */
-  name?: string;
   skin: string; hair: string; top: string; back: string; front: string;
   beard?: string; glasses?: boolean; hat?: boolean; lashes?: boolean;
   /** Boynun üstüne gelen kıyafet, saçın üstüne gelen aksesuar ve öndeki eşya. */
